@@ -76,7 +76,7 @@ STEP 8. Run the project
     accounts/            Login, registration, profile, roles
     catalog/             Books, authors, publishers, search, stock,
                          publisher orders
-    sales/               Cart, checkout, sale orders, order history
+    orders/               Cart, checkout, sale orders, order history
     reports/             The 5 admin reports
     templates/           HTML pages (shared base layout)
     static/              CSS / JavaScript / images
@@ -87,7 +87,7 @@ STEP 8. Run the project
       Member 2 - templates/ and static/ (frontend)
       Member 3 - catalog/ (books, publishers, search, stock,
                  publisher orders, admin access checks)
-      Member 4 - accounts/, sales/, reports/
+      Member 4 - accounts/, orders/, reports/
 
     Work mainly inside your own folder to avoid merge conflicts.
 
