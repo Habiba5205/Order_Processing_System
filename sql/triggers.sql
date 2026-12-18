@@ -57,6 +57,17 @@ BEGIN
 END$$
 DELIMITER ;
 
-
+DELIMITER $$
+CREATE TRIGGER trigger_publisher_order_confirmed
+AFTER UPDATE ON publisher_orders
+FOR EACH ROW
+BEGIN
+    IF NEW.order_status = 'Confirmed' AND OLD.order_status <> 'Confirmed' THEN
+        UPDATE book
+        SET stock_quantity = stock_quantity + NEW.quantity
+        WHERE ISBN = NEW.ISBN;
+    END IF;
+END$$
+DELIMITER ;
 
 
