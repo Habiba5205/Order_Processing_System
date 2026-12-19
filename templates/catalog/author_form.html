@@ -1,0 +1,26 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}Add Author - booksGalore{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <h2>Add Author</h2>
+    <hr>
+
+    <form method="post" action="{% url 'catalog:add_author' %}" class="addBookForm">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <div class="authorInfo">
+            <label for="{{ form.author_name.id_for_label }}">Author Name:</label>
+            {{ form.author_name }}
+            {{ form.author_name.errors }}
+        </div>
+
+        <div style="margin-top: 14px;">
+            <button type="submit" class="saveEditBtn">Add Author</button>
+            <a href="{% url 'catalog:add_book' %}" class="cancelEditBtn">Back to Add Book</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

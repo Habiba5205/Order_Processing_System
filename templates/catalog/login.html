@@ -1,0 +1,50 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="eng">
+
+<head>
+    <title>Admin Login - booksGalore</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{% static 'catalog/css/login.css' %}">
+</head>
+
+<body>
+    <div class="container">
+        <h1>LOGIN</h1>
+        <div class="inner">
+            <div class="image">
+                <img src="{% static 'catalog/images/image.png' %}" alt="Logging in">
+            </div>
+            <div class="info">
+                {% for m in messages %}
+                <div style="color: #2d4d3f; font-weight: bold; margin-bottom: 10px;">{{ m }}</div>
+                {% endfor %}
+
+                <form method="POST" id="loginForm" action="{% url 'catalog:admin_login' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ next }}">
+
+                    <div class="right">
+                        {{ form.non_field_errors }}
+                        <br>
+                        <label for="{{ form.username.id_for_label }}">Username:</label>
+                        {{ form.username }}
+                        {{ form.username.errors }}
+                        <br><br>
+
+                        <label for="{{ form.password.id_for_label }}">Password:</label>
+                        {{ form.password }}
+                        {{ form.password.errors }}
+                        <br>
+
+                        <button type="submit">Login</button>
+                        <hr>
+                    </div>
+                    <p>Don't have an account? <a href="{% url 'catalog:signup' %}">Register here!</a></p>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

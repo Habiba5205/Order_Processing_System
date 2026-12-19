@@ -1,0 +1,98 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}
+    {% if mode == "edit" %}Edit Book{% else %}Add New Book{% endif %} - booksGalore
+{% endblock %}
+
+{% block content %}
+<div class="panel" id="addBook">
+    <h2>{% if mode == "edit" %}Edit Book{% else %}Add New Book{% endif %}</h2>
+    <hr>
+
+    <form method="post"
+          class="addBookForm"
+          action="{% if mode == 'edit' %}{% url 'catalog:edit_book' book.isbn %}{% else %}{% url 'catalog:add_book' %}{% endif %}">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <div class="info">
+            <div class="bookInfo">
+                <h3>Book Information</h3>
+
+                <label for="{{ form.isbn.id_for_label }}">ISBN:</label>
+                {% if mode == "edit" %}
+                    <input type="text" value="{{ book.isbn }}" readonly>
+                    {% if form.isbn %}{{ form.isbn.as_hidden }}{% endif %}
+                {% else %}
+                    {{ form.isbn }}
+                {% endif %}
+                {{ form.isbn.errors }}
+
+                <label for="{{ form.title.id_for_label }}">Title:</label>
+                {{ form.title }}
+                {{ form.title.errors }}
+
+                <label for="{{ form.category.id_for_label }}">Category:</label>
+                {{ form.category }}
+                {{ form.category.errors }}
+
+                <label for="{{ form.selling_price.id_for_label }}">Selling Price:</label>
+                {{ form.selling_price }}
+                {{ form.selling_price.errors }}
+            </div>
+
+            <div class="publishingInfo">
+                <h3>Publishing Information</h3>
+
+                <label for="{{ form.publication_year.id_for_label }}">Publication Year:</label>
+                {{ form.publication_year }}
+                {{ form.publication_year.errors }}
+
+                <label for="{{ form.publisher.id_for_label }}">Publisher:</label>
+                {{ form.publisher }}
+                {{ form.publisher.errors }}
+            </div>
+
+            <div class="stockInfo">
+                <h3>Stock Information</h3>
+
+                {% if mode == "add" and form.stock_quantity %}
+                    <label for="{{ form.stock_quantity.id_for_label }}">Stock Quantity:</label>
+                    {{ form.stock_quantity }}
+                    {{ form.stock_quantity.errors }}
+                {% endif %}
+
+                <label for="{{ form.threshold.id_for_label }}">Threshold (for ordering):</label>
+                {{ form.threshold }}
+                {{ form.threshold.errors }}
+            </div>
+
+            <div class="authorInfo">
+                <h3>Author Information</h3>
+
+                {% if mode == "edit" and book.authors.all %}
+                    {% for author in book.authors.all %}
+                        <div {% if forloop.first %}id="copied"{% endif %} class="author-entry">
+                            <legend for="authorName{{ forloop.counter }}">Author {{ forloop.counter }}:</legend>
+                            <input type="text" id="authorName{{ forloop.counter }}" name="authors" value="{{ author.author_name }}" required><br>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div id="copied" class="author-entry">
+                        <legend for="authorName1">Author 1:</legend>
+                        <input type="text" id="authorName1" name="authors" required><br>
+                    </div>
+                {% endif %}
+
+                <button type="button" id="addAuthor">+ Add Author</button>
+            </div>
+
+            <div>
+                <button type="submit" class="addBook" id="addBookBtn">
+                    {% if mode == "edit" %}Save Changes{% else %}Add Book{% endif %}
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

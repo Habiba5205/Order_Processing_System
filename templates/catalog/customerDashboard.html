@@ -1,0 +1,262 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>Customer Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{% static 'catalog/css/customerDashboard.css' %}">
+</head>
+
+<body>
+    <div class="header">
+        <div>
+            <img class="logo" src="{% static 'catalog/images/logo.png' %}" alt="Logo image">
+        </div>
+        <hr>
+        <form method="get" action="" style="display: flex; align-items: center; gap: 6px; margin: 0;">
+            <select name="searchChoice" style="height: 30px; border-radius: 15px; padding: 0 8px; background-color: #faf7f2; color: #2d4d3f; border: 1px solid #2d4d3f;">
+                <option value="ISBNSearch" {% if search_choice == "ISBNSearch" %}selected{% endif %}>ISBN</option>
+                <option value="titleSearch" {% if search_choice == "titleSearch" or not search_choice %}selected{% endif %}>Title</option>
+                <option value="categorySearch" {% if search_choice == "categorySearch" %}selected{% endif %}>Category</option>
+                <option value="authorSearch" {% if search_choice == "authorSearch" %}selected{% endif %}>Author</option>
+                <option value="publisherSearch" {% if search_choice == "publisherSearch" %}selected{% endif %}>Publisher</option>
+            </select>
+            <input type="text" name="q" value="{{ query|default:'' }}" placeholder="Search For Book">
+            <button type="submit" class="search-btn">
+                <img src="{% static 'catalog/images/search.png' %}" class="option search" alt="Search image">
+            </button>
+        </form>
+        <hr>
+        <div>
+            <button type="button" class="nav-btn" data-target="userPanel">
+                <img src="{% static 'catalog/images/user.png' %}" class="option user" alt="Profile">
+            </button>
+            <button type="button" class="nav-btn" data-target="cartPanel">
+                <img src="{% static 'catalog/images/shoppingcart.png' %}" class="option shoppingcart" alt="Cart">
+            </button>
+            <button type="button" id="logoutBtn">
+                <img src="{% static 'catalog/images/exit.png' %}" class="option exit" alt="Exit image">
+            </button>
+            <dialog id="logoutModal" class="modal logoutModal">
+                <p>Are you sure you want to logout?</p>
+                <div class="modalBtn">
+                    <form method="post" action="{% url 'catalog:admin_logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" id="yesBtn">Yes</button>
+                    </form>
+                    <button type="button" id="noBtn">No</button>
+                </div>
+            </dialog>
+        </div>
+    </div>
+
+    <div class="content">
+        <div class="mainbar">
+            <h2>Welcome to booksGalore</h2>
+
+            <legend for="searchResult">Search for books</legend>
+            <div class="bookSearch" id="searchResult">
+                {% if books %}
+                    {% for book in books %}
+                        <dialog id="searchModal-{{ book.isbn }}" class="modal" closedby="any">
+                            <h3>{{ book.title }}</h3>
+                            <hr>
+                            <p><strong>ISBN:</strong> {{ book.isbn }}</p>
+                            <p><strong>Category:</strong> {{ book.category }}</p>
+                            <p><strong>Price:</strong> ${{ book.selling_price }}</p>
+                            <p><strong>Authors:</strong>
+                                {% for author in book.authors.all %}
+                                    {{ author.author_name }}{% if not forloop.last %}, {% endif %}
+                                {% empty %}
+                                    —
+                                {% endfor %}
+                            </p>
+                            <p><strong>Published By:</strong> {{ book.publisher.publisher_name }}</p>
+                            <p><strong>Publication Year:</strong> {{ book.publication_year }}</p>
+                            <hr>
+                            <form method="post" action="">
+                                {% csrf_token %}
+                                <input type="hidden" name="isbn" value="{{ book.isbn }}">
+                                <button type="submit" name="action" value="add_to_cart" class="viewDetails">Add to Cart</button>
+                            </form>
+                        </dialog>
+
+                        <div class="bookContainer">
+                            <p>{{ book.title }}</p>
+                            <p>Category: {{ book.category }}</p>
+                            <p>Price: ${{ book.selling_price }}</p>
+                            <hr>
+                            <button type="button" class="openDetailsBtn" data-modal-id="searchModal-{{ book.isbn }}">
+                                View Details
+                            </button>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p>No books available for preview</p>
+                {% endif %}
+            </div>
+
+            <legend for="browseBooks">Browse our books</legend>
+            <div class="bookSearch" id="browseBooks">
+                {% if items %}
+                    {% for item in items %}
+                        <dialog id="browseModal-{{ item.isbn }}" class="modal" closedby="any">
+                            <h3>{{ item.title }}</h3>
+                            <hr>
+                            <p><strong>ISBN:</strong> {{ item.isbn }}</p>
+                            <p><strong>Category:</strong> {{ item.category }}</p>
+                            <p><strong>Price:</strong> ${{ item.selling_price }}</p>
+                            <p><strong>Authors:</strong>
+                                {% for author in item.authors.all %}
+                                    {{ author.author_name }}{% if not forloop.last %}, {% endif %}
+                                {% empty %}
+                                    —
+                                {% endfor %}
+                            </p>
+                            <p><strong>Published By:</strong> {{ item.publisher.publisher_name }}</p>
+                            <p><strong>Publication Year:</strong> {{ item.publication_year }}</p>
+                            <hr>
+                            <form method="post" action="">
+                                {% csrf_token %}
+                                <input type="hidden" name="isbn" value="{{ item.isbn }}">
+                                <button type="submit" name="action" value="add_to_cart" class="viewDetails">Add to Cart</button>
+                            </form>
+                        </dialog>
+
+                        <div class="cartItem" data-isbn="{{ item.isbn }}">
+                            <p>Book Title: {{ item.title }}</p>
+                            <p>Category: {{ item.category }}</p>
+                            <p>Price: ${{ item.selling_price }}</p>
+                            <button type="button" class="openDetailsBtn" data-modal-id="browseModal-{{ item.isbn }}">
+                                View Details
+                            </button>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p>No books currently available. Check back soon!</p>
+                {% endif %}
+            </div>
+
+            <legend for="aboutUs">About us</legend>
+            <div class="aboutUs" id="aboutUs">
+                <p>Founded in 2026, booksGalore is relatively new. However, we didn't let that hold us back. Designed
+                    with ambition and crafted with care, four college students
+                    began working on this amazing project, hoping to wow their colleagues and professors. It is thanks
+                    to their contribution that booksGalore is now a reality
+                    instead of a dream.
+                </p>
+                <p>
+                    We built this website with customer satisfaction our main priority. Providing a user-friendly
+                    interface, easy access to all our services and an interactive layout
+                    that facilitates the user experience.
+                </p>
+                <p>
+                    Our services include browsing and ordering books. As well as the option to pay for your transactions
+                    online using your bank credit card. You can also view your
+                    shopping cart at anytime during shopping, adding and removing items as you please.
+                </p>
+                <p>
+                    Thanks to our automatic replenishing system, books being out of stock is rare. In the slight chance
+                    that they are, the date when they will be available will be
+                    displayed so that you can revisit our store to get all items on your wishlist.
+                </p>
+                <p>
+                    Thank you for providing time to get to know booksGalore, we hope you enjoy our website and wish you
+                    a fruitful shopping spree!
+                </p>
+            </div>
+        </div>
+
+        <div class="sidePanel">
+            <div id="userPanel" class="hidden">
+                <h3>User Profile Details</h3>
+                <hr>
+                <form method="POST" id="userForm" action="">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_profile">
+                    <div class="info">
+                        <legend for="username">Username:</legend>
+                        <input type="text" id="username" name="username" value="{{ user.username }}" required><br><br>
+                        <legend for="password">Password:</legend>
+                        <input type="password" id="password" name="password"><br><br>
+                        <legend for="email">Email:</legend>
+                        <input type="email" id="email" name="email" value="{{ user.email }}" required><br><br>
+                        <legend for="fname">First Name:</legend>
+                        <input type="text" id="fname" name="first_name" value="{{ user.first_name }}" required><br><br>
+                        <legend for="lname">Last Name:</legend>
+                        <input type="text" id="lname" name="last_name" value="{{ user.last_name }}" required><br><br>
+                        <legend for="phone">Phone Number:</legend>
+                        <input type="tel" id="phone" name="phone" value="{{ customer.phone_number }}" required><br><br>
+                        <legend for="address">Shipping Address:</legend>
+                        <input type="text" id="address" name="address" value="{{ customer.shipping_address }}" required><br>
+                    </div>
+                    <button type="submit">Edit details</button>
+                    <hr>
+                </form>
+            </div>
+
+            <div id="cartPanel" class="hidden">
+                <h3>Shopping Cart</h3>
+                <hr>
+                {% if cart_items %}
+                    {% for item in cart_items %}
+                        <div class="cartItem" data-isbn="{{ item.isbn }}">
+                            <div>
+                                <p>Book Title: {{ item.title }}</p>
+                                <p>Category: {{ item.category }}</p>
+                                <p>Unit Price: ${{ item.selling_price }}</p>
+                                <p>Total Price: ${{ item.total_price }}</p>
+                                <div class="quantity">
+                                    <button type="button" class="minusBtn"> - </button>
+                                    <span>{{ item.amount }}</span>
+                                    <button type="button" class="plusBtn"> + </button>
+                                </div>
+                            </div>
+                        </div>
+                        <br>
+                    {% endfor %}
+                    <p><strong>Cart Total: ${{ cart_total }}</strong></p>
+                    <button type="button" id="checkoutBtn">Proceed to payment</button>
+                    <hr>
+                {% else %}
+                    <p>No items in shopping cart.</p>
+                    <p>Enjoy filling it up!</p>
+                    <hr>
+                {% endif %}
+            </div>
+        </div>
+
+        <dialog id="checkoutModal" class="modal">
+            <div>
+                <h3>Checking out</h3>
+                <hr>
+                <form method="post" action="">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="checkout">
+                    <label for="card_number">Enter card number:</label>
+                    <input type="text" id="card_number" name="card_number" maxlength="16" required>
+                    <div class="dates">
+                        <div>
+                            <label for="expiry_month">Month of Expiry:</label>
+                            <input type="number" id="expiry_month" name="expiry_month" min="1" max="12" placeholder="MM" required>
+                        </div>
+                        <div>
+                            <label for="expiry_year">Year of Expiry:</label>
+                            <input type="number" id="expiry_year" name="expiry_year" min="2026" max="2040" placeholder="YYYY" required>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="modalBtn">
+                        <button type="submit">Pay now</button>
+                        <button type="button" id="cancelCheckoutBtn">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </dialog>
+    </div>
+
+    <script src="{% static 'catalog/js/customerDashboard.js' %}"></script>
+</body>
+
+</html>

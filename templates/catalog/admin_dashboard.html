@@ -1,0 +1,53 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}Admin Dashboard - booksGalore{% endblock %}
+
+{% block content %}
+<h1>Welcome, Admin!</h1>
+
+<div class="panel">
+    <h2>Overview</h2>
+    <hr>
+    <div style="display: flex; gap: 20px; flex-wrap: wrap; margin: 16px 0 24px 0;">
+        <div style="background-color: #77aa94; color: white; padding: 16px 24px; border-radius: 10px;">
+            <h3 style="margin: 0;">Total Books: {{ book_count }}</h3>
+        </div>
+        <div style="background-color: #77aa94; color: white; padding: 16px 24px; border-radius: 10px;">
+            <h3 style="margin: 0;">Pending Orders: {{ pending_orders }}</h3>
+        </div>
+    </div>
+
+    <h2>Low Stock Books</h2>
+    <hr>
+    {% if low_stock_books %}
+        <table class="resultsTable">
+            <thead>
+                <tr>
+                    <th>ISBN</th>
+                    <th>Title</th>
+                    <th>Publisher</th>
+                    <th>Stock Quantity</th>
+                    <th>Threshold</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in low_stock_books %}
+                <tr>
+                    <td>{{ b.isbn }}</td>
+                    <td>{{ b.title }}</td>
+                    <td>{{ b.publisher.publisher_name }}</td>
+                    <td>{{ b.stock_quantity }}</td>
+                    <td>{{ b.threshold }}</td>
+                    <td>
+                        <a href="{% url 'catalog:update_stock' b.isbn %}" class="editBookBtn">Update Stock</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No low-stock books at the moment.</p>
+    {% endif %}
+</div>
+{% endblock %}

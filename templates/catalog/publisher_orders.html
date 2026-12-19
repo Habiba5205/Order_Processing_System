@@ -1,0 +1,58 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}Publisher Orders - booksGalore{% endblock %}
+
+{% block content %}
+<div class="panel" id="publisherOrders">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <h2>View Publisher Orders</h2>
+    </div>
+    <hr>
+
+    <div class="orderInfo">
+        {% if orders %}
+            <table id="ordersTable" class="ordersTable">
+                <thead>
+                    <tr>
+                        <th>Order Id</th>
+                        <th>ISBN</th>
+                        <th>Book Title</th>
+                        <th>Publisher</th>
+                        <th>Order Date</th>
+                        <th>Order Quantity</th>
+                        <th>Status</th>
+                        <th>Confirm</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for o in orders %}
+                    <tr>
+                        <td>{{ o.order_id }}</td>
+                        <td>{{ o.book.isbn }}</td>
+                        <td>{{ o.book.title }}</td>
+                        <td>{{ o.publisher.publisher_name }}</td>
+                        <td>{{ o.order_date }}</td>
+                        <td>{{ o.quantity }}</td>
+                        <td class="statusCell">{{ o.order_status }}</td>
+                        <td>
+                            {% if o.order_status|lower == "pending" %}
+                                <form method="post"
+                                      action="{% url 'catalog:confirm_publisher_order' o.order_id %}"
+                                      style="display: inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="confirmOrderBtn">Confirm</button>
+                                </form>
+                            {% else %}
+                                <span>Confirmed</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <h3 id="ordersMessage">No publisher orders found.</h3>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

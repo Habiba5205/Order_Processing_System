@@ -1,0 +1,42 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}Publishers - booksGalore{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2>Publishers</h2>
+        <a href="{% url 'catalog:add_publisher' %}" class="editBookBtn">+ Add Publisher</a>
+    </div>
+    <hr>
+
+    {% if publishers %}
+        <table class="resultsTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Publisher Name</th>
+                    <th>Address</th>
+                    <th>Telephone Number</th>
+                    <th>Edit</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in publishers %}
+                <tr>
+                    <td>{{ p.publisher_id }}</td>
+                    <td>{{ p.publisher_name }}</td>
+                    <td>{{ p.address }}</td>
+                    <td>{{ p.telephone_number }}</td>
+                    <td>
+                        <a href="{% url 'catalog:edit_publisher' p.publisher_id %}" class="editBookBtn">Edit</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No publishers found.</p>
+    {% endif %}
+</div>
+{% endblock %}

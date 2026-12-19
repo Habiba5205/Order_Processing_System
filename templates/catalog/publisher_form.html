@@ -1,0 +1,40 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}
+    {% if mode == "edit" %}Edit Publisher{% else %}Add Publisher{% endif %} - booksGalore
+{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <h2>{% if mode == "edit" %}Edit Publisher{% else %}Add Publisher{% endif %}</h2>
+    <hr>
+
+    <form method="post"
+          class="addBookForm"
+          action="{% if mode == 'edit' %}{% url 'catalog:edit_publisher' publisher.publisher_id %}{% else %}{% url 'catalog:add_publisher' %}{% endif %}">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <div class="publishingInfo">
+            <label for="{{ form.publisher_name.id_for_label }}">Publisher Name:</label>
+            {{ form.publisher_name }}
+            {{ form.publisher_name.errors }}
+
+            <label for="{{ form.address.id_for_label }}">Address:</label>
+            {{ form.address }}
+            {{ form.address.errors }}
+
+            <label for="{{ form.telephone_number.id_for_label }}">Telephone Number:</label>
+            {{ form.telephone_number }}
+            {{ form.telephone_number.errors }}
+        </div>
+
+        <div style="margin-top: 14px;">
+            <button type="submit" class="saveEditBtn">
+                {% if mode == "edit" %}Save Changes{% else %}Add Publisher{% endif %}
+            </button>
+            <a href="{% url 'catalog:publisher_list' %}" class="cancelEditBtn">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

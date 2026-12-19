@@ -1,0 +1,51 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="eng">
+
+<head>
+    <title>Signup Page</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{% static 'catalog/css/login.css' %}">
+</head>
+
+<body>
+    <div class="container">
+        <h1>SIGN UP</h1>
+        <div class="inner">
+            <form method="POST" id="signupForm" action="">
+                <p id="errorMessage" hidden></p><br><br>
+                <div class="info">
+                    <div class="left">
+                        <legend for="username">Username:</legend>
+                        <input type="text" id="username" required><br>
+                        <legend for="password">Password:</legend>
+                        <input type="password" id="password" required><br>
+                        <legend for="confirmPassword">Confirm Password:</legend>
+                        <input type="password" id="confirmPassword" required><br>
+                        <legend for="email">Email:</legend>
+                        <input type="email" id="email" required><br>
+                    </div>
+                    <div class="right">
+                        <legend for="fname">First Name:</legend>
+                        <input type="text" id="fname" required><br>
+                        <legend for="lname">Last Name:</legend>
+                        <input type="text" id="lname" required><br>
+                        <legend for="phone">Phone Number:</legend>
+                        <input type="tel" id="phone" required><br>
+                        <legend for="address">Shipping Address:</legend>
+                        <input type="text" id="address" required><br>
+                    </div>
+                </div>
+                <button type="submit">Sign up</button>
+                <hr>
+                <p>Already have an account?<a href="{% url 'catalog:admin_login' %}">Login Now!</a></p>
+            </form>
+            <div class="image">
+                <img src="{% static 'catalog/images/signup.png' %}" alt="Signing up">
+            </div>
+        </div>
+    </div>
+    <script src="{% static 'catalog/js/signup.js' %}"></script>
+</body>
+
+</html>

@@ -1,0 +1,29 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}Update Stock - booksGalore{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <h2>Update Stock</h2>
+    <hr>
+    <p><strong>ISBN:</strong> {{ book.isbn }}</p>
+    <p><strong>Title:</strong> {{ book.title }}</p>
+    <p><strong>Current Stock Quantity:</strong> {{ book.stock_quantity }}</p>
+
+    <form method="post" action="{% url 'catalog:update_stock' book.isbn %}" class="addBookForm">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <div class="stockInfo">
+            <label for="{{ form.new_quantity.id_for_label }}">New Stock Quantity:</label>
+            {{ form.new_quantity }}
+            {{ form.new_quantity.errors }}
+        </div>
+
+        <div style="margin-top: 14px;">
+            <button type="submit" class="saveEditBtn">Update Stock</button>
+            <a href="{% url 'catalog:search' %}" class="cancelEditBtn" style="text-decoration: none; margin-left: 8px;">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
