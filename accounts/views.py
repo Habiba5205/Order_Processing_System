@@ -4,7 +4,7 @@ from .forms import RegisterationForm,UpdateProfileForm,CustomerRegisterationForm
 from django.contrib import messages
 from django.db import transaction
 from django.contrib.auth.forms import PasswordChangeForm
-
+from orders.models import Shopping_Cart
 
 # Create your views here.
 def register(request):
@@ -49,6 +49,8 @@ def login_view(request):
         return render(request,'accounts/login.html')
 
 def logout_view(request):
+    if request.user.is_authenticated:
+        Shopping_Cart.objects.filter(user_id = request.user.pk).delete()
     logout(request)
     messages.success(request,'loged out successfully')
     return redirect('login')
