@@ -44,6 +44,7 @@ INSTALLED_APPS = [
 ]
 
 AUTH_USER_MODEL = 'accounts.User'
+SILENCED_SYSTEM_CHECKS = ["fields.W342"]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
