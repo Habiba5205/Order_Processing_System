@@ -4,3 +4,8 @@ __pycache__/
 *.pyc
 .env
 db.sqlite3
+test_schema.sql
+pytest.ini
+venv312/
+accounts/tests.py
+catalog/tests.py

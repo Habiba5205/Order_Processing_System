@@ -59,13 +59,20 @@ def book_orders_report(request):
     book = stats = orders = None
     if form.is_valid():
         book = form.cleaned_data["book"]
-        stats, orders = queries.book_order_stats(book.isbn)
+        try:
+            stats, orders = queries.book_order_stats(book.isbn)
+        except DatabaseError:
+            messages.error(request,DB_ERROR)
     return render(request, "reports/book_orders.html",
                   {"form": form, "book": book, "stats": stats, "orders": orders})
 
 
 @admin_required
 def pending_orders_report(request):
-    orders = queries.pending_orders()
+    orders=[]
+    try:
+        orders = queries.pending_orders()
+    except DatabaseError:
+        messages.error(request,DB_ERROR)
     return render(request, "reports/pending_orders.html",
                   {"orders": orders, "count": len(orders)})

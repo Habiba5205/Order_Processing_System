@@ -186,7 +186,7 @@ def admin_login(request):
             return redirect(next_url)
         return redirect("catalog:admin_dashboard")
 
-    return render(request, "catalog/admin_login.html",
+    return render(request, "catalog/login.html",
                   {"form": form, "next": next_url})
 
 
