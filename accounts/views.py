@@ -27,10 +27,11 @@ def register(request):
 
 def profile(request):
     if not request.user.is_authenticated:
-        messages.error(request,'Please login first')
+        messages.error(request, 'Please login first')
         return redirect('login')
-    else:
-       return render(request,'accounts/profile.html',{'user': request.user})
+    if request.user.role == 'ADMIN':
+        return redirect('catalog:admin_dashboard')
+    return render(request, 'accounts/profile.html', {'user': request.user})
        
 def login_view(request):
     if request.method == 'POST':
@@ -40,6 +41,8 @@ def login_view(request):
         if user:
             login(request,user)
             messages.success(request,'loged in successfully')
+            if user.role == 'ADMIN':
+                return redirect('catalog:admin_dashboard')
             return redirect('profile')
         
         else:
@@ -58,6 +61,8 @@ def logout_view(request):
 def update_profile(request): 
     if not request.user.is_authenticated:
         return redirect('login')
+    if request.user.role == 'ADMIN':
+        return redirect('catalog:admin_dashboard')
     else:
         if request.method == 'POST':
             form = UpdateProfileForm(request.POST,instance=request.user.customer)
@@ -85,5 +90,5 @@ def change_password(request):
             return redirect('profile')
     else:
         form = PasswordChangeForm(request.user)
-    return render(request,'account/change_password.html',{'form':form}) 
+    return render(request,'accounts/change_password.html',{'form':form}) 
                 

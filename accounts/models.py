@@ -12,6 +12,9 @@ class UserManager(BaseUserManager):
         user.save(using=self._db)
         return user
 
+    def create_superuser(self, username, password=None, **extra_fields):
+        return self.create_user(username, password = password, role = 'ADMIN')
+
 class User(AbstractBaseUser):
     last_login = None
     ROLE_CHOICES = [
@@ -25,6 +28,7 @@ class User(AbstractBaseUser):
         choices=ROLE_CHOICES,
         default = 'CUSTOMER'
     )
+    objects = UserManager() 
     USERNAME_FIELD = 'username'
     REQUIRED_FIELDS = []
     class Meta:

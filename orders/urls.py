@@ -6,4 +6,5 @@ urlpatterns = [
     path('view-cart/',views.view_cart,name='view-cart'),
     path('checkout/',views.checkout,name='checkout'),
     path('view-past-orders/',views.view_past_orders,name='view-past-orders'),
+    path('add-to-cart/', views.add_to_cart, name='add_to_cart'),
 ]   
