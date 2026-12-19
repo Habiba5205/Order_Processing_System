@@ -47,7 +47,6 @@ class Payments(models.Model):
     )
     Status = models.CharField(max_length=30,choices=STATUS_CHOICES)
     Payments_date = models.DateTimeField(default=timezone.now)
-    stripe_session_id = models.CharField(max_length=255,unique=True,null=True,blank=True)
 
     class Meta:
         managed = False

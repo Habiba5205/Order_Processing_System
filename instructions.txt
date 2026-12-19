@@ -49,7 +49,7 @@ STEP 6. Create the database (once)
     (XAMPP default). If you set a root password, tell the team lead.
 
 STEP 7. Create the tables
-    python manage.py migrate
+    in phpMyAdmin, select bookstore, open Import, import sql/bookstore.sql first and then sql/triggers.sql, then run python manage.py migrate
 
 STEP 8. Run the project
     python manage.py runserver

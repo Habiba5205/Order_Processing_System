@@ -1,258 +1,298 @@
-from django.shortcuts import render,redirect
-from django.contrib import messages
-from django.db import connection,transaction
+import logging
 from datetime import date
+from functools import wraps
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db import DatabaseError, connection
+from django.db import transaction
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_GET, require_POST
+
+from catalog.forms import normalize_isbn
+
+logger = logging.getLogger(__name__)
 
 
+def customer_required(view):
+    """Logged-in, non-admin users only (admins do not have a cart)."""
+    @login_required(login_url="login")
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if getattr(request.user, "role", None) == "ADMIN":
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+    return wrapper
 
 
+def _dict_rows(cursor):
+    cols = [c[0] for c in cursor.description]
+    return [dict(zip(cols, row)) for row in cursor.fetchall()]
+
+
+@customer_required
+@require_POST
 def add_to_cart(request):
-    if not request.user.is_authenticated:
-        return redirect('login')
-
     user_id = request.user.pk
-    if not user_id:
-        return redirect('login')
-    if request.method == 'POST':
-        isbn = request.POST.get('ISBN')
-        quantity = request.POST.get('quantity')
-    else:
-        messages.error(request,'Invalid request method')
-        return redirect('view-cart')
-    if not isbn or not quantity:
-        messages.error(request, 'Please provide ISBN and quantity')
-        return redirect('view-cart')
+    isbn = normalize_isbn(request.POST.get("ISBN"))
+    if not isbn:
+        messages.error(request, "Please provide an ISBN.")
+        return redirect("view-cart")
     try:
-        quantity = int(quantity)
+        quantity = int(request.POST.get("quantity", ""))
         if quantity <= 0:
             raise ValueError
     except ValueError:
-        messages.error(request,'Quantity must be a posistive integer')
-        return redirect('view-cart')
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "Select ISBN, title,stock_quantity from book where ISBn = %s",[isbn]
-        )
-        book = cursor.fetchone()
-    if book is None:
-        messages.error(request, 'Book not found')
-        return redirect('view-cart')
-    if quantity > book[2]:
-        messages.error(request,'No enough stock')
-        return redirect('view-cart')
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "Select Cart_id,Items_no from Shopping_Cart where user_id = %s and ISBN = %s",[user_id,isbn]
-        )
-        cart_item = cursor.fetchone()
-    if cart_item:
-        new_quantity = cart_item[1] + quantity
-        if new_quantity > book[2]:
-            messages.error(request,'No enough stock')
-            return redirect('view-cart')
-        with connection.cursor() as cursor:
-                cursor.execute(
-                    "Update Shopping_Cart set Items_no = %s where Cart_id = %s",[new_quantity,cart_item[0]]
-                )
-        messages.success(request,'Added to cart successfully')
-        return redirect('view-cart')
-    else:
-        with connection.cursor() as cursor:
-                cursor.execute(
-                    "Insert into Shopping_Cart(user_id,ISBN,Items_no) Values (%s,%s,%s)",[user_id,isbn,quantity]
-                )
-        messages.success(request,'Book added to cart successfully')
-        return redirect('view-cart')
+        messages.error(request, "Quantity must be a positive whole number.")
+        return redirect("view-cart")
 
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT stock_quantity FROM book WHERE ISBN = %s", [isbn])
+            book = cursor.fetchone()
+            if book is None:
+                messages.error(request, "Book not found.")
+                return redirect("view-cart")
+            stock = book[0]
+
+            cursor.execute(
+                "SELECT Cart_id, Items_no FROM Shopping_Cart "
+                "WHERE user_id = %s AND ISBN = %s", [user_id, isbn])
+            item = cursor.fetchone()
+
+            new_quantity = quantity + (item[1] if item else 0)
+            if new_quantity > stock:
+                messages.error(
+                    request, f"Not enough stock. Only {stock} copies available.")
+                return redirect("view-cart")
+
+            if item:
+                cursor.execute(
+                    "UPDATE Shopping_Cart SET Items_no = %s WHERE Cart_id = %s",
+                    [new_quantity, item[0]])
+            else:
+                cursor.execute(
+                    "INSERT INTO Shopping_Cart (user_id, ISBN, Items_no) "
+                    "VALUES (%s, %s, %s)", [user_id, isbn, quantity])
+    except DatabaseError:
+        logger.exception("add_to_cart failed for user %s", user_id)
+        messages.error(request, "Could not update your cart. Please try again.")
+        return redirect("view-cart")
+
+    messages.success(request, "Book added to your cart.")
+    return redirect("view-cart")
+
+
+@customer_required
 def view_cart(request):
-    if not request.user.is_authenticated:
-        return redirect('login')
-
-    user_id = request.user.pk
-    if not user_id:
-        return redirect('login')
     with connection.cursor() as cursor:
         cursor.execute(
-            "select s.ISBN,b.title,s.Items_no,b.selling_price from Shopping_Cart s join book b on s.ISBN = b.ISBN where s.user_id = %s ",[user_id]
-        )
-        cart_items = cursor.fetchall()
-    total = 0
-    for item in cart_items:
-        total += item[2]*item[3]
-    return render(request, 'orders/cart.html',{
-        'cart_items' : cart_items,
-        'total':total
-    })
+            """
+            SELECT s.ISBN                       AS isbn,
+                   b.title                      AS title,
+                   s.Items_no                   AS quantity,
+                   b.selling_price              AS unit_price,
+                   s.Items_no * b.selling_price AS line_total,
+                   b.stock_quantity             AS stock
+            FROM Shopping_Cart s
+            JOIN book b ON b.ISBN = s.ISBN
+            WHERE s.user_id = %s
+            ORDER BY b.title
+            """, [request.user.pk])
+        cart_items = _dict_rows(cursor)
+    total = sum(item["line_total"] for item in cart_items)
+    return render(request, "orders/cart.html",
+                  {"cart_items": cart_items, "total": total})
 
+
+@customer_required
+@require_POST
 def remove_item(request):
-    if not request.user.is_authenticated:
-        return redirect('login')
-
-    user_id = request.user.pk
-    if not user_id:
-        return redirect('login')
-    if request.method == 'POST':
-        isbn = request.POST.get('ISBN')
-
-    else:
-        messages.error(request,'Invalid request method')
-        return redirect('view-cart')
+    isbn = normalize_isbn(request.POST.get("ISBN"))
     if not isbn:
-        messages.error(request, 'Please provide ISBN')
-        return redirect('view-cart')
+        messages.error(request, "Please provide an ISBN.")
+        return redirect("view-cart")
     with connection.cursor() as cursor:
         cursor.execute(
-            "Delete from Shopping_Cart where user_id = %s and ISBN = %s",[user_id,isbn]
-        )
-    if cursor.rowcount == 0:
-        messages.error(request,'Book not in your cart!')
+            "DELETE FROM Shopping_Cart WHERE user_id = %s AND ISBN = %s",
+            [request.user.pk, isbn])
+        removed = cursor.rowcount          # read while the cursor is open
+    if removed:
+        messages.success(request, "Book removed from your cart.")
     else:
-        messages.success(request,'Book removed successfully')
-    return redirect('view-cart')
+        messages.error(request, "That book is not in your cart.")
+    return redirect("view-cart")
 
+
+@customer_required
+@require_POST
 def decrease_quantity(request):
-    if not request.user.is_authenticated:
-        return redirect('login')
-
     user_id = request.user.pk
-    if not user_id:
-        return redirect('login')
-    if request.method == 'POST':
-        isbn = request.POST.get('ISBN')
-
-    else:
-        messages.error(request,'Invalid request method')
-        return redirect('view-cart')
+    isbn = normalize_isbn(request.POST.get("ISBN"))
     if not isbn:
-        messages.error(request, 'Please provide ISBN')
-        return redirect('view-cart')
+        messages.error(request, "Please provide an ISBN.")
+        return redirect("view-cart")
     with connection.cursor() as cursor:
         cursor.execute(
-            "select Items_no from Shopping_Cart where user_id = %s and ISBN = %s",[user_id,isbn]
-        )
-        cart_item = cursor.fetchone()
-    if cart_item is None:
-        messages.error(request,'Book not found in your cart')
-        return redirect('view-cart')
-    if cart_item[0] == 1:
-        with connection.cursor() as cursor:
+            "UPDATE Shopping_Cart SET Items_no = Items_no - 1 "
+            "WHERE user_id = %s AND ISBN = %s AND Items_no > 1",
+            [user_id, isbn])
+        if cursor.rowcount:
+            messages.success(request, "Quantity decreased.")
+        else:
             cursor.execute(
-                "Delete from Shopping_Cart where user_id = %s and ISBN = %s",[user_id,isbn]
-            )
-            messages.success(request,'Book removed from cart')
-    else:
-        with connection.cursor() as cursor:
-            cursor.execute(
-                "update Shopping_Cart set Items_no = Items_no-1 where user_id = %s and ISBN =%s",[user_id,isbn]
-            )
-        messages.success(request,'Quantity decreased successfully!')
-    return redirect('view-cart')
+                "DELETE FROM Shopping_Cart "
+                "WHERE user_id = %s AND ISBN = %s AND Items_no = 1",
+                [user_id, isbn])
+            if cursor.rowcount:
+                messages.success(request, "Book removed from your cart.")
+            else:
+                messages.error(request, "That book is not in your cart.")
+    return redirect("view-cart")
+
 
 def validate_card_number(card_number):
-    card_number = card_number.replace('-','').replace(' ','')
-    if not card_number.isdigit() or not 13 <= len(card_number) <= 19:
+    """Length check plus the Luhn checksum."""
+    card_number = card_number.replace("-", "").replace(" ", "")
+    if not (card_number.isascii() and card_number.isdigit()):
         return False
-    digits = [int(digit) for digit in card_number]
+    if not 13 <= len(card_number) <= 19:
+        return False
     checksum = 0
-
-    for i, digit in enumerate(reversed(digits)):
+    for i, ch in enumerate(reversed(card_number)):
+        digit = int(ch)
         if i % 2 == 1:
             digit *= 2
             if digit > 9:
                 digit -= 9
-
         checksum += digit
-
     return checksum % 10 == 0
-def validate_expiry_date(expiry_date):
-    try:
-        year,month = map(int, expiry_date.split('-'))
-        if month < 1 or month > 12 :
-            return False
-        td = date.today()
-        if year < td.year or (year == td.year and month < td.month):
-            return False
-        return True
-    except(ValueError,AttributeError):
-        return False
-    
-def checkout(request):
-    if not request.user.is_authenticated:
-        return redirect('login')
 
+
+def validate_expiry_date(expiry_date):
+    """Expects YYYY-MM (what <input type="month"> sends). A card is valid
+    through the end of its expiry month."""
+    try:
+        year_str, month_str = expiry_date.strip().split("-")
+        year, month = int(year_str), int(month_str)
+    except (ValueError, AttributeError):
+        return False
+    if not 1 <= month <= 12:
+        return False
+    today = date.today()
+    if (year, month) < (today.year, today.month):
+        return False
+    return year <= today.year + 20
+
+
+@customer_required
+@require_POST
+def checkout(request):
     user_id = request.user.pk
-    if not user_id:
-        return redirect('login')
-    if request.method != 'POST':
-        messages.error(request,'Invalid request method')
-        return redirect('view-cart')
-    card_number = request.POST.get('card_number')
-    expiry_date = request.POST.get('expiry_date')
+    card_number = request.POST.get("card_number", "").strip()
+    expiry_date = request.POST.get("expiry_date", "").strip()
+
     if not card_number or not expiry_date:
-        messages.error(request,'Please provide card number and expiry date')
-        return redirect('view-cart')
-    if not validate_card_number(card_number) or not validate_expiry_date(expiry_date):
-        messages.error(request,'Inavlid card number or expriry date')
-        return redirect('view-cart')
-    with connection.cursor() as cursor:
-        cursor.execute(
-        "select s.ISBN,s.Items_no,b.selling_price,b.stock_quantity from Shopping_Cart s join book b on s.ISBN = b.ISBN where s.user_id = %s",[user_id]
-        )
-        cart_items=cursor.fetchall()
-    if not cart_items:
-        messages.error(request,'Your cart is empty!')
-        return redirect('view-cart')
-    for item in cart_items:
-        quantity = item[1]
-        stock = item[3]
-        if quantity > stock:
-            messages.error(request,f'No enough stock for{item[0]}')
-            return redirect('view-cart')
-    total = 0
-    for item in cart_items:
-        total += item[1]*item[2]
+        messages.error(request, "Please provide the card number and expiry date.")
+        return redirect("view-cart")
+    if not validate_card_number(card_number):
+        messages.error(request, "Invalid card number.")
+        return redirect("view-cart")
+    if not validate_expiry_date(expiry_date):
+        messages.error(request, "The card has expired or the date is invalid "
+                                "(use YYYY-MM).")
+        return redirect("view-cart")
+
     try:
         with transaction.atomic():
             with connection.cursor() as cursor:
                 cursor.execute(
-                    "Insert into Sales_orders(user_id,total_price) values(%s,%s)",[user_id,total]
-                )
-                order_id = cursor.lastrowid #last is generated
-                for item in cart_items:
-                    isbn = item[0]
-                    quantity = item[1]
-                    price = item[2]
+                    """
+                    SELECT s.ISBN, s.Items_no, b.selling_price, b.stock_quantity
+                    FROM Shopping_Cart s
+                    JOIN book b ON b.ISBN = s.ISBN
+                    WHERE s.user_id = %s
+                    FOR UPDATE
+                    """, [user_id])
+                rows = cursor.fetchall()
+                if not rows:
+                    messages.error(request, "Your cart is empty.")
+                    return redirect("view-cart")
+
+                # One line per ISBN (Order_Details has PRIMARY KEY (Order_id, ISBN)).
+                lines = {}
+                for isbn, qty, price, stock in rows:
+                    line = lines.setdefault(
+                        isbn, {"qty": 0, "price": price, "stock": stock})
+                    line["qty"] += qty
+
+                short = [i for i, ln in lines.items() if ln["qty"] > ln["stock"]]
+                if short:
+                    messages.error(request,
+                                   "Not enough stock for: " + ", ".join(short))
+                    return redirect("view-cart")
+
+                total = sum(ln["qty"] * ln["price"] for ln in lines.values())
+
+                cursor.execute(
+                    "INSERT INTO Sales_orders (user_id, total_price) VALUES (%s, %s)",
+                    [user_id, total])
+                order_id = cursor.lastrowid
+
+                for isbn, ln in lines.items():
+                    #trigger deducts the stock, dont subtract it here
                     cursor.execute(
-                        "Insert into Order_Details(order_id,ISBN,amount,unit_price) values(%s,%s,%s,%s)",[order_id,isbn,quantity,price]
-                    )
-                cursor.execute(
-                    "Insert into Payments(Order_id,Status) values(%s,%s)",[order_id,'CONFIRMED']
-                )
-                cursor.execute(
-                    "Delete from Shopping_Cart where user_id = %s",[user_id]
-                )
-    except Exception:
-        messages.error(request,'Checkout failed.Please try again')
-        return redirect('view-cart')
-    messages.success(request,'Order placed successfully!')
-    return redirect ('view-cart')
+                        "INSERT INTO Order_Details (Order_id, ISBN, amount, unit_price) "
+                        "VALUES (%s, %s, %s, %s)",
+                        [order_id, isbn, ln["qty"], ln["price"]])
 
+                cursor.execute(
+                    "INSERT INTO Payments (Order_id, Status) VALUES (%s, %s)",
+                    [order_id, "CONFIRMED"])
+                cursor.execute(
+                    "DELETE FROM Shopping_Cart WHERE user_id = %s", [user_id])
+    except DatabaseError as exc:
+        logger.exception("Checkout failed for user %s", user_id)
+        if "Stock quantity cannot be negative" in str(exc):
+            messages.error(request, "Some books just ran out of stock. "
+                                    "Please review your cart.")
+        else:
+            messages.error(request, "Checkout failed. Please try again.")
+        return redirect("view-cart")
+
+    messages.success(request, f"Order #{order_id} placed successfully!")
+    return redirect("view-cart")
+
+
+@customer_required
+@require_GET
 def view_past_orders(request):
-    if not request.user.is_authenticated:
-        return redirect('login')
-
-    user_id = request.user.pk
-    if not user_id:
-        return redirect('login')
-    if request.method != 'GET':
-        messages.error(request,'Invalid request method')
-        return redirect('view-cart')
     with connection.cursor() as cursor:
         cursor.execute(
-            "select o.Order_id,s.order_date,o.ISBN,b.title,o.amount,o.unit_price,s.total_price from book b join Order_Details o on b.ISBN = o.ISBN join Sales_orders s on s.order_id = o.order_id  where s.user_id = %s order by s.order_date desc",[user_id]
-        )
-        details = cursor.fetchall()
-    return render(request, 'orders/details.html',{
-            'details' : details,
+            """
+            SELECT s.Order_id AS order_id, s.order_date, s.total_price,
+                   o.ISBN AS isbn, b.title, o.amount, o.unit_price,
+                   o.amount * o.unit_price AS line_total
+            FROM Sales_orders s
+            JOIN Order_Details o ON o.Order_id = s.Order_id
+            JOIN book b ON b.ISBN = o.ISBN
+            WHERE s.user_id = %s
+            ORDER BY s.order_date DESC, s.Order_id DESC, b.title
+            """, [request.user.pk])
+        rows = _dict_rows(cursor)
+
+    orders = {}
+    for r in rows:
+        order = orders.setdefault(r["order_id"], {
+            "order_id": r["order_id"],
+            "order_date": r["order_date"],
+            "total_price": r["total_price"],
+            "items": [],
         })
-    
+        order["items"].append({
+            "isbn": r["isbn"], "title": r["title"], "amount": r["amount"],
+            "unit_price": r["unit_price"], "line_total": r["line_total"],
+        })
+    return render(request, "orders/details.html",
+                  {"orders": list(orders.values())})
