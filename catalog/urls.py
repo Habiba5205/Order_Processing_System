@@ -11,4 +11,11 @@ urlpatterns = [
     path("publisher-orders/", views.publisher_orders, name="publisher_orders"),
     path("publisher-orders/<int:order_id>/confirm/", views.confirm_publisher_order,
          name="confirm_publisher_order"),
+    path("publishers/", views.publisher_list, name="publisher_list"),
+    path("publishers/add/", views.add_publisher, name="add_publisher"),
+    path("publishers/<int:publisher_id>/edit/", views.edit_publisher, name="edit_publisher"),
+    path("authors/add/", views.add_author, name="add_author"),
+    path("admin-panel/login/", views.admin_login, name="admin_login"),
+    path("admin-panel/logout/", views.admin_logout, name="admin_logout"),
+    path("admin-panel/", views.admin_dashboard, name="admin_dashboard"),
 ]

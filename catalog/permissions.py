@@ -1,18 +1,22 @@
 from functools import wraps
-from django.contrib.auth.decorators import login_required
+from urllib.parse import urlencode
+
 from django.core.exceptions import PermissionDenied
+from django.shortcuts import redirect
+from django.urls import reverse
 
 
 def is_admin(user):
-    # The single place that decides "is this user an admin?".
     return user.is_authenticated and user.is_staff
 
 
 def admin_required(view):
-    @login_required
     @wraps(view)
     def wrapper(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            query = urlencode({"next": request.get_full_path()})
+            return redirect(f"{reverse('catalog:admin_login')}?{query}")
         if not is_admin(request.user):
-            raise PermissionDenied          # shows a 403 page
+            raise PermissionDenied
         return view(request, *args, **kwargs)
     return wrapper

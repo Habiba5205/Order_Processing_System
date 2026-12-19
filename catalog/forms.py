@@ -3,8 +3,9 @@ from datetime import date
 
 from django import forms
 from django.db import transaction
-
-from .models import Author, Book, BookAuthor, CATEGORY_CHOICES
+from django.contrib.auth import authenticate
+from .permissions import is_admin
+from .models import Author, Book, BookAuthor, Publisher, CATEGORY_CHOICES
 
 
 def normalize_isbn(value):
@@ -89,3 +90,58 @@ class BookSearchForm(forms.Form):
                                  choices=[("", "All categories")] + CATEGORY_CHOICES)
     author = forms.CharField(required=False)
     publisher = forms.CharField(required=False)
+
+
+class PublisherForm(forms.ModelForm):
+    class Meta:
+        model = Publisher
+        fields = ["publisher_name", "address", "telephone_number"]
+
+    def clean_publisher_name(self):
+        name = self.cleaned_data["publisher_name"].strip()
+        dup = Publisher.objects.filter(publisher_name__iexact=name)
+        if self.instance.pk:
+            dup = dup.exclude(pk=self.instance.pk)
+        if dup.exists():
+            raise forms.ValidationError("A publisher with this name already exists.")
+        return name
+
+    def clean_telephone_number(self):
+        phone = self.cleaned_data["telephone_number"].strip()
+        if not re.fullmatch(r"\+?[\d\s\-()]{7,20}", phone):
+            raise forms.ValidationError("Enter a valid phone number (7 to 20 characters).")
+        return phone
+
+
+class AuthorForm(forms.ModelForm):
+    class Meta:
+        model = Author
+        fields = ["author_name"]
+
+    def clean_author_name(self):
+        name = self.cleaned_data["author_name"].strip()
+        if Author.objects.filter(author_name__iexact=name).exists():
+            raise forms.ValidationError("This author already exists.")
+        return name
+
+
+class AdminLoginForm(forms.Form):
+    username = forms.CharField()
+    password = forms.CharField(widget=forms.PasswordInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = None
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.errors:
+            return cleaned
+        user = authenticate(username=cleaned.get("username"),
+                            password=cleaned.get("password"))
+        if user is None or not user.is_active:
+            raise forms.ValidationError("Invalid username or password.")
+        if not is_admin(user):
+            raise forms.ValidationError("This account does not have admin access.")
+        self.user = user
+        return cleaned
