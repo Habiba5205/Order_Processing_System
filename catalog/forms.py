@@ -1,0 +1,91 @@
+import re
+from datetime import date
+
+from django import forms
+from django.db import transaction
+
+from .models import Author, Book, BookAuthor, CATEGORY_CHOICES
+
+
+def normalize_isbn(value):
+    return re.sub(r"[-\s]", "", value or "").upper()
+
+
+class BookForm(forms.ModelForm):
+    authors = forms.ModelMultipleChoiceField(
+        queryset=Author.objects.order_by("author_name"),
+        help_text="Select one or more authors.",
+    )
+
+    class Meta:
+        model = Book
+        fields = ["isbn", "title", "category", "publication_year",
+                  "selling_price", "stock_quantity", "threshold", "publisher"]
+        error_messages = {
+            "isbn": {"unique": "A book with this ISBN already exists."},
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.is_editing = not self.instance._state.adding
+        if self.is_editing:
+            self.fields["isbn"].disabled = True          #the key is not editable
+            del self.fields["stock_quantity"] 
+            self.fields["authors"].initial = list(self.instance.authors.all())
+
+    def clean_isbn(self):
+        isbn = normalize_isbn(self.cleaned_data["isbn"])
+        if not (re.fullmatch(r"\d{13}", isbn) or re.fullmatch(r"\d{9}[\dX]", isbn)):
+            raise forms.ValidationError("ISBN must be 10 or 13 characters (digits, last may be X).")
+        return isbn
+
+    def clean_publication_year(self):
+        year = self.cleaned_data["publication_year"]
+        if not 1450 <= year <= date.today().year:
+            raise forms.ValidationError(f"Year must be between 1450 and {date.today().year}.")
+        return year
+
+    def clean_selling_price(self):
+        price = self.cleaned_data["selling_price"]
+        if price <= 0:
+            raise forms.ValidationError("Price must be greater than 0.")
+        return price
+
+    def clean_stock_quantity(self):
+        qty = self.cleaned_data["stock_quantity"]
+        if qty < 0:
+            raise forms.ValidationError("Stock cannot be negative.")
+        return qty
+
+    def clean_threshold(self):
+        value = self.cleaned_data["threshold"]
+        if value < 0:
+            raise forms.ValidationError("Threshold cannot be negative.")
+        return value
+
+    def save(self, commit=True):
+        with transaction.atomic():
+            book = self.instance
+            if self.is_editing:
+                cols = [f for f in self.Meta.fields
+                        if f in self.fields and f != "isbn"]
+                book.save(update_fields=cols)
+            else:
+                book.save(force_insert=True)
+            BookAuthor.objects.filter(book=book).delete()
+            BookAuthor.objects.bulk_create(
+                [BookAuthor(book=book, author=a) for a in self.cleaned_data["authors"]])
+        return book
+
+
+class StockUpdateForm(forms.Form):
+    new_quantity = forms.IntegerField(min_value=0, label="New stock quantity")
+
+
+class BookSearchForm(forms.Form):
+    isbn = forms.CharField(required=False)
+    title = forms.CharField(required=False)
+    category = forms.ChoiceField(required=False,
+                                 choices=[("", "All categories")] + CATEGORY_CHOICES)
+    author = forms.CharField(required=False)
+    publisher = forms.CharField(required=False)
