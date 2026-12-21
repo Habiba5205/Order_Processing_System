@@ -29,6 +29,7 @@ CREATE TABLE Publisher (
 CREATE TABLE book (
     ISBN VARCHAR(20) PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
+    cover_url VARCHAR(500) NULL,
     category VARCHAR(100) NOT NULL,
     publication_year INT NOT NULL,
     selling_price DECIMAL(10, 2) NOT NULL,
@@ -60,6 +61,8 @@ CREATE TABLE Shopping_Cart (
     ISBN VARCHAR(20) NOT NULL,
     Items_no INT NOT NULL,
     CONSTRAINT check_items CHECK (Items_no > 0),
+    CONSTRAINT uq_cart_user_book
+        UNIQUE (user_id, ISBN),
     CONSTRAINT fk_shopping_customer
         FOREIGN KEY (user_id) REFERENCES Customers(user_id)
         ON DELETE CASCADE ON UPDATE CASCADE,
@@ -95,12 +98,14 @@ CREATE TABLE Order_Details (
     
 CREATE TABLE Payments (
     Payment_id INT AUTO_INCREMENT PRIMARY KEY,
-    Order_id INT NOT NULL,
+    Order_id INT NULL,
     Status VARCHAR(30) NOT NULL,
     Payments_date DATETIME DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_payments_order
-        FOREIGN KEY (Order_id) REFERENCES Sales_orders(Order_id)
-        ON DELETE RESTRICT ON UPDATE CASCADE);
+        FOREIGN KEY (Order_id)
+        REFERENCES Sales_orders(Order_id)
+        ON UPDATE CASCADE
+);
     
 CREATE TABLE Publisher_orders (
     Order_id INT AUTO_INCREMENT PRIMARY KEY,

@@ -151,6 +151,8 @@ def decrease_quantity(request):
                 messages.error(request, "That book is not in your cart.")
     return redirect("view-cart")
 
+DEMO_SUCCESS_CARD = "4242424242424242"
+DEMO_DECLINED_CARD = "4000000000000002"
 
 def validate_card_number(card_number):
     """Length check plus the Luhn checksum."""
@@ -186,6 +188,7 @@ def validate_expiry_date(expiry_date):
     return year <= today.year + 20
 
 
+
 @customer_required
 @require_POST
 def checkout(request):
@@ -193,75 +196,201 @@ def checkout(request):
     card_number = request.POST.get("card_number", "").strip()
     expiry_date = request.POST.get("expiry_date", "").strip()
 
+    # Normalize spaces and hyphens in the card number
+    card_number = card_number.replace(" ", "").replace("-", "")
+
+    # Validate required fields
     if not card_number or not expiry_date:
-        messages.error(request, "Please provide the card number and expiry date.")
+        messages.error(
+            request,
+            "Please provide the card number and expiry date."
+        )
         return redirect("view-cart")
+
     if not validate_card_number(card_number):
         messages.error(request, "Invalid card number.")
         return redirect("view-cart")
+
     if not validate_expiry_date(expiry_date):
-        messages.error(request, "The card has expired or the date is invalid "
-                                "(use YYYY-MM).")
+        messages.error(
+            request,
+            "The card has expired or the date is invalid (use YYYY-MM)."
+        )
+        return redirect("view-cart")
+
+    # Accept only the two predefined demo cards.
+    if card_number not in (DEMO_SUCCESS_CARD, DEMO_DECLINED_CARD):
+        messages.error(
+            request,
+            "Please use one of the supported demo card numbers."
+        )
         return redirect("view-cart")
 
     try:
         with transaction.atomic():
             with connection.cursor() as cursor:
+
+                #Retrieve cart items and lock their rows
                 cursor.execute(
                     """
-                    SELECT s.ISBN, s.Items_no, b.selling_price, b.stock_quantity
+                    SELECT s.ISBN, s.Items_no,
+                           b.selling_price, b.stock_quantity
                     FROM Shopping_Cart s
                     JOIN book b ON b.ISBN = s.ISBN
                     WHERE s.user_id = %s
                     FOR UPDATE
-                    """, [user_id])
+                    """,
+                    [user_id]
+                )
+
                 rows = cursor.fetchall()
+
                 if not rows:
                     messages.error(request, "Your cart is empty.")
                     return redirect("view-cart")
 
-                # One line per ISBN (Order_Details has PRIMARY KEY (Order_id, ISBN)).
+                # Group items by ISBN
                 lines = {}
+
                 for isbn, qty, price, stock in rows:
                     line = lines.setdefault(
-                        isbn, {"qty": 0, "price": price, "stock": stock})
+                        isbn,
+                        {
+                            "qty": 0,
+                            "price": price,
+                            "stock": stock
+                        }
+                    )
                     line["qty"] += qty
 
-                short = [i for i, ln in lines.items() if ln["qty"] > ln["stock"]]
+                # Check available stock
+                short = [
+                    isbn
+                    for isbn, line in lines.items()
+                    if line["qty"] > line["stock"]
+                ]
+
                 if short:
-                    messages.error(request,
-                                   "Not enough stock for: " + ", ".join(short))
+                    messages.error(
+                        request,
+                        "Not enough stock for: " + ", ".join(short)
+                    )
                     return redirect("view-cart")
 
-                total = sum(ln["qty"] * ln["price"] for ln in lines.values())
+                # Calculate total price
+                total = sum(
+                    line["qty"] * line["price"]
+                    for line in lines.values()
+                )
 
+                #Create a pending payment record
                 cursor.execute(
-                    "INSERT INTO Sales_orders (user_id, total_price) VALUES (%s, %s)",
-                    [user_id, total])
-                order_id = cursor.lastrowid
+                    """
+                    INSERT INTO Payments (Status)
+                    VALUES (%s)
+                    """,
+                    ["PENDING"]
+                )
 
-                for isbn, ln in lines.items():
-                    #trigger deducts the stock, dont subtract it here
+                payment_id = cursor.lastrowid
+
+                #Simulate the payment result
+                if card_number == DEMO_DECLINED_CARD:
+
                     cursor.execute(
-                        "INSERT INTO Order_Details (Order_id, ISBN, amount, unit_price) "
-                        "VALUES (%s, %s, %s, %s)",
-                        [order_id, isbn, ln["qty"], ln["price"]])
+                        """
+                        UPDATE Payments
+                        SET Status = %s
+                        WHERE Payment_id = %s
+                        """,
+                        ["FAILED", payment_id]
+                    )
 
-                cursor.execute(
-                    "INSERT INTO Payments (Order_id, Status) VALUES (%s, %s)",
-                    [order_id, "CONFIRMED"])
-                cursor.execute(
-                    "DELETE FROM Shopping_Cart WHERE user_id = %s", [user_id])
+                    payment_failed = True
+
+                else:
+                    payment_failed = False
+
+                    #Create the sales order after successful payment
+                    cursor.execute(
+                        """
+                        INSERT INTO Sales_orders
+                            (user_id, total_price)
+                        VALUES (%s, %s)
+                        """,
+                        [user_id, total]
+                    )
+
+                    order_id = cursor.lastrowid
+
+                    # Insert order details
+                    # The existing database trigger deducts stock
+                    for isbn, line in lines.items():
+                        cursor.execute(
+                            """
+                            INSERT INTO Order_Details
+                                (Order_id, ISBN, amount, unit_price)
+                            VALUES (%s, %s, %s, %s)
+                            """,
+                            [
+                                order_id,
+                                isbn,
+                                line["qty"],
+                                line["price"]
+                            ]
+                        )
+
+                    # Confirm and link the payment to the order
+                    cursor.execute(
+                        """
+                        UPDATE Payments
+                        SET Order_id = %s,
+                            Status = %s
+                        WHERE Payment_id = %s
+                        """,
+                        [order_id, "CONFIRMED", payment_id]
+                    )
+
+                    #Clear the customer's cart
+                    cursor.execute(
+                        """
+                        DELETE FROM Shopping_Cart
+                        WHERE user_id = %s
+                        """,
+                        [user_id]
+                    )
+
+        # The transaction has now committed successfully
+
     except DatabaseError as exc:
         logger.exception("Checkout failed for user %s", user_id)
+
         if "Stock quantity cannot be negative" in str(exc):
-            messages.error(request, "Some books just ran out of stock. "
-                                    "Please review your cart.")
+            messages.error(
+                request,
+                "Some books just ran out of stock. Please review your cart."
+            )
         else:
-            messages.error(request, "Checkout failed. Please try again.")
+            messages.error(
+                request,
+                "Checkout failed. Please try again."
+            )
+
         return redirect("view-cart")
 
-    messages.success(request, f"Order #{order_id} placed successfully!")
+    if payment_failed:
+        messages.error(
+            request,
+            f"Demo payment #{payment_id} was declined. "
+            "Your cart has not been cleared."
+        )
+        return redirect("view-cart")
+
+    messages.success(
+        request,
+        f"Payment confirmed! Order #{order_id} placed successfully."
+    )
+
     return redirect("view-cart")
 
 
@@ -271,28 +400,53 @@ def view_past_orders(request):
     with connection.cursor() as cursor:
         cursor.execute(
             """
-            SELECT s.Order_id AS order_id, s.order_date, s.total_price,
-                   o.ISBN AS isbn, b.title, o.amount, o.unit_price,
-                   o.amount * o.unit_price AS line_total
+            SELECT
+                s.Order_id AS order_id,
+                s.order_date,
+                s.total_price,
+                (
+                    SELECT p.Status
+                    FROM Payments p
+                    WHERE p.Order_id = s.Order_id
+                    ORDER BY p.Payment_id DESC
+                    LIMIT 1
+                ) AS payment_status,
+                o.ISBN AS isbn,
+                b.title,
+                o.amount,
+                o.unit_price,
+                o.amount * o.unit_price AS line_total
             FROM Sales_orders s
             JOIN Order_Details o ON o.Order_id = s.Order_id
             JOIN book b ON b.ISBN = o.ISBN
             WHERE s.user_id = %s
             ORDER BY s.order_date DESC, s.Order_id DESC, b.title
-            """, [request.user.pk])
+            """,
+            [request.user.pk]
+        )
         rows = _dict_rows(cursor)
 
     orders = {}
+
     for r in rows:
         order = orders.setdefault(r["order_id"], {
             "order_id": r["order_id"],
             "order_date": r["order_date"],
             "total_price": r["total_price"],
+            "payment_status": r["payment_status"],
             "items": [],
         })
+
         order["items"].append({
-            "isbn": r["isbn"], "title": r["title"], "amount": r["amount"],
-            "unit_price": r["unit_price"], "line_total": r["line_total"],
+            "isbn": r["isbn"],
+            "title": r["title"],
+            "amount": r["amount"],
+            "unit_price": r["unit_price"],
+            "line_total": r["line_total"],
         })
-    return render(request, "orders/details.html",
-                  {"orders": list(orders.values())})
+
+    return render(
+        request,
+        "orders/details.html",
+        {"orders": list(orders.values())}
+    )

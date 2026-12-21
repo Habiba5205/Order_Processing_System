@@ -20,8 +20,17 @@ class BookForm(forms.ModelForm):
 
     class Meta:
         model = Book
-        fields = ["isbn", "title", "category", "publication_year",
-                  "selling_price", "stock_quantity", "threshold", "publisher"]
+        fields = [
+            "isbn",
+            "title",
+            "cover_url",
+            "category",
+            "publication_year",
+            "selling_price",
+            "stock_quantity",
+            "threshold",
+            "publisher"
+        ]
         error_messages = {
             "isbn": {"unique": "A book with this ISBN already exists."},
         }

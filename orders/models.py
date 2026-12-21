@@ -35,20 +35,28 @@ class Shopping_Cart(models.Model):
 
 class Payments(models.Model):
     STATUS_CHOICES = [
-            ('PENDING','Pending'),
-            ('CONFIRMED','Confirmed'),
-            ('FAILED','Failed')
-        ]
+        ('PENDING', 'Pending'),
+        ('CONFIRMED', 'Confirmed'),
+        ('FAILED', 'Failed'),
+    ]
+
     Payment_id = models.AutoField(primary_key=True)
+
     order = models.ForeignKey(
         'orders.Sales_orders',
         on_delete=models.RESTRICT,
-        db_column='Order_id'
+        db_column='Order_id',
+        null=True,
+        blank=True
     )
-    Status = models.CharField(max_length=30,choices=STATUS_CHOICES)
+
+    Status = models.CharField(
+        max_length=30,
+        choices=STATUS_CHOICES
+    )
+
     Payments_date = models.DateTimeField(default=timezone.now)
 
     class Meta:
         managed = False
         db_table = "Payments"
-
