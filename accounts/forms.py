@@ -27,3 +27,7 @@ class UpdateProfileForm(forms.ModelForm):
             'phone_number',
             'shipping_address',
         )
+class UpdateUsernameForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ('username',)

@@ -91,6 +91,7 @@ def view_cart(request):
             """
             SELECT s.ISBN                       AS isbn,
                    b.title                      AS title,
+                   b.category                    AS category,
                    s.Items_no                   AS quantity,
                    b.selling_price              AS unit_price,
                    s.Items_no * b.selling_price AS line_total,
@@ -150,7 +151,32 @@ def decrease_quantity(request):
             else:
                 messages.error(request, "That book is not in your cart.")
     return redirect("view-cart")
+@customer_required
+@require_POST
+def increase_quantity(request):
+    user_id = request.user.pk
+    isbn = normalize_isbn(request.POST.get("ISBN"))
+    if not isbn:
+        messages.error(request, "Please provide an ISBN.")
+        return redirect("view-cart")
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            UPDATE Shopping_Cart s
+            JOIN book b ON b.ISBN = s.ISBN
+            SET s.Items_no = s.Items_no + 1
+            WHERE s.user_id = %s
+            AND s.ISBN = %s
+            AND s.Items_no < b.stock_quantity
+            """,
+            [user_id, isbn]
+        )
 
+        if cursor.rowcount:
+            messages.success(request, "Quantity increased.")
+        else:
+            messages.error(request, "Book not found or available stock limit reached.")
+    return redirect("view-cart")
 DEMO_SUCCESS_CARD = "4242424242424242"
 DEMO_DECLINED_CARD = "4000000000000002"
 

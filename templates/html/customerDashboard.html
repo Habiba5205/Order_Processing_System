@@ -75,10 +75,11 @@
                             <p><strong>Published By:</strong> {{ book.publisher.publisher_name }}</p>
                             <p><strong>Publication Year:</strong> {{ book.publication_year }}</p>
                             <hr>
-                            <form method="post" action="">
+                            <form method="post" action="{% url 'add_to_cart' %}">
                                 {% csrf_token %}
                                 <input type="hidden" name="ISBN" value="{{ book.isbn }}">
-                                <button type="submit" name="quantity" value="add_to_cart" class="viewDetails">Add to Cart</button>
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="viewDetails">Add to Cart</button>
                             </form>
                         </dialog>
 
@@ -117,14 +118,15 @@
                             <p><strong>Published By:</strong> {{ item.publisher.publisher_name }}</p>
                             <p><strong>Publication Year:</strong> {{ item.publication_year }}</p>
                             <hr>
-                            <form method="post" action="">
+                            <form method="post" action="{% url 'add_to_cart' %}">
                                 {% csrf_token %}
-                                <input type="hidden" name="isbn" value="{{ item.isbn }}">
-                                <button type="submit" name="action" value="add_to_cart" class="viewDetails">Add to Cart</button>
+                                <input type="hidden" name="ISBN" value="{{ item.isbn }}">
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="viewDetails">Add to Cart</button>
                             </form>
                         </dialog>
 
-                        <div class="cartItem" data-isbn="{{ item.isbn }}">
+                        <div class="bookContainer">
                             <p>Book Title: {{ item.title }}</p>
                             <p>Category: {{ item.category }}</p>
                             <p>Price: ${{ item.selling_price }}</p>
@@ -172,28 +174,36 @@
             <div id="userPanel" class="hidden">
                 <h3>User Profile Details</h3>
                 <hr>
-                <form method="POST" id="userForm" action="">
+                <form method="POST" id="userForm" action="{% url 'update_profile' %}">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="update_profile">
                     <div class="info">
-                        <legend for="username">Username:</legend>
-                        <input type="text" id="username" name="username" value="{{ user.username }}" required><br><br>
-                        <legend for="password">Password:</legend>
-                        <input type="password" id="password" name="password"><br><br>
-                        <legend for="email">Email:</legend>
+                        <label for="username">Username:</label>
+                        <input type="text" id="username" name="username" value="{{ user.username }}" required>
+                        <label for="email">Email:</label>
                         <input type="email" id="email" name="email" value="{{ user.customer.email }}" required><br><br>
-                        <legend for="fname">First Name:</legend>
+                        <label for="fname">First Name:</label>
                         <input type="text" id="fname" name="first_name" value="{{ user.customer.first_name }}" required><br><br>
-                        <legend for="lname">Last Name:</legend>
+                        <label for="lname">Last Name:</label>
                         <input type="text" id="lname" name="last_name" value="{{ user.customer.last_name }}" required><br><br>
-                        <legend for="phone">Phone Number:</legend>
-                        <input type="tel" id="phone" name="phone_number" value="{{ user.customer.phone_number }}" required><br><br>
-                        <legend for="address">Shipping Address:</legend>
+                        <label for="phone_number">Phone Number:</label>
+                        <input type="tel" id="phone_number" name="phone_number" value="{{ user.customer.phone_number }}" required><br><br>
+                        <label for="shipping_address">Shipping Address:</label>
                         <input type="text" id="shipping_address" name="shipping_address" value="{{ user.customer.shipping_address }}" required><br>
                     </div>
                     <button type="submit">Edit details</button>
-                    <hr>
                 </form>
+                    <hr>
+                <form method="POST" action="{% url 'change_password' %}">
+                        {% csrf_token %}
+                        <h3>Change Password</h3>
+                        <label for="new_password1">New Password:</label>
+                        <input type="password" id="new_password1" name="new_password1" required>
+                        <label for="new_password2">Confirm New Password:</label>
+                        <input type="password" id="new_password2" name="new_password2" required>
+                        <button type="submit">Change Password</button>
+                </form>
+               
             </div>
 
             <div id="cartPanel" class="hidden">
@@ -205,18 +215,30 @@
                             <div>
                                 <p>Book Title: {{ item.title }}</p>
                                 <p>Category: {{ item.category }}</p>
-                                <p>Unit Price: ${{ item.selling_price }}</p>
-                                <p>Total Price: ${{ item.total_price }}</p>
+                                <p>Unit Price: ${{ item.unit_price }}</p>
+                                <p>Total Price: ${{ item.line_total }}</p>
                                 <div class="quantity">
-                                    <button type="button" class="minusBtn"> - </button>
-                                    <span>{{ item.amount }}</span>
-                                    <button type="button" class="plusBtn"> + </button>
+                                    <form method="post" action="{% url 'decrease_quantity' %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="ISBN" value="{{ item.isbn }}">
+                                        <button type="submit" class="minusBtn">-</button>
+                                    </form>
+                                    <form method="post" action="{% url 'increase_quantity' %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="ISBN" value="{{ item.isbn }}">
+                                        <button type="submit" class="plusBtn">+</button>
+                                    </form>
                                 </div>
+                                <form method="post" action="{% url 'remove_item' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="ISBN" value="{{ item.isbn }}">
+                                    <button type="submit">Remove</button>
+                                </form>
                             </div>
                         </div>
                         <br>
                     {% endfor %}
-                    <p><strong>Cart Total: ${{ cart_total }}</strong></p>
+                    <p><strong>Cart Total: ${{ total }}</strong></p>
                     <button type="button" id="checkoutBtn">Proceed to payment</button>
                     <hr>
                 {% else %}
@@ -231,20 +253,17 @@
             <div>
                 <h3>Checking out</h3>
                 <hr>
-                <form method="post" action="">
+                <form method="post" action="{% url 'checkout' %}">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="checkout">
                     <label for="card_number">Enter card number:</label>
-                    <input type="text" id="card_number" name="card_number" maxlength="16" required>
+                    <input type="text" id="card_number" name="card_number" maxlength="19" required>
                     <div class="dates">
                         <div>
-                            <label for="expiry_month">Month of Expiry:</label>
-                            <input type="number" id="expiry_month" name="expiry_month" min="1" max="12" placeholder="MM" required>
+                            <label for="expiry_date">Expiry date:</label>
+                            <input type="month" id="expiry_date" name="expiry_date" required>
                         </div>
-                        <div>
-                            <label for="expiry_year">Year of Expiry:</label>
-                            <input type="number" id="expiry_year" name="expiry_year" min="2026" max="2040" placeholder="YYYY" required>
-                        </div>
+                        
                     </div>
                     <hr>
                     <div class="modalBtn">

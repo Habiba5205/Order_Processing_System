@@ -50,7 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Cart quantity POST request to Django
-    const cartPanel = document.getElementById("cartPanel");
+    /*const cartPanel = document.getElementById("cartPanel");
     if (cartPanel) {
         cartPanel.addEventListener("click", async (e) => {
             const plusBtn = e.target.closest(".plusBtn");
@@ -86,7 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     }
-
+*/
     // Checkout modal and client-side card check
     const checkoutModal = document.getElementById("checkoutModal");
     const checkoutBtn = document.getElementById("checkoutBtn");
@@ -102,18 +102,16 @@ document.addEventListener("DOMContentLoaded", () => {
     if (checkoutForm) {
         checkoutForm.addEventListener("submit", (e) => {
             const cardNumber = checkoutForm.querySelector("[name='card_number']").value.trim();
-            const expMonth = parseInt(checkoutForm.querySelector("[name='expiry_month']").value, 10);
-            const expYear = parseInt(checkoutForm.querySelector("[name='expiry_year']").value, 10);
-
+            const expiryDate = checkoutForm.querySelector("[name='expiry_date']").value;
             const now = new Date();
+            const [expYear, expMonth] = expiryDate.split("-").map(Number);
             const currentYear = now.getFullYear();
             const currentMonth = now.getMonth() + 1;
 
             const isValidCard = /^\d{16}$/.test(cardNumber);
-            const isValidMonth = expMonth >= 1 && expMonth <= 12;
             const isNotExpired = expYear > currentYear || (expYear === currentYear && expMonth >= currentMonth);
 
-            if (!isValidCard ||!isValidMonth || !isNotExpired) {
+            if(!isValidCard || !expiryDate || !isNotExpired || expMonth < 1 || expMonth > 12) {
                 e.preventDefault();
                 alert("Please enter a valid 16-digit card number and an unexpired date.");
             }
