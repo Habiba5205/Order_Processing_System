@@ -40,7 +40,7 @@
                     <td>{{ b.stock_quantity }}</td>
                     <td>{{ b.threshold }}</td>
                     <td>
-                        <a href="{% url 'update_stock' b.isbn %}" class="editBookBtn">Update Stock</a>
+                        <a href="{% url 'catalog:update_stock' b.isbn %}" class="editBookBtn">Update Stock</a>
                     </td>
                 </tr>
                 {% endfor %}

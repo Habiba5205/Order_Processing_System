@@ -62,7 +62,7 @@ class Migration(migrations.Migration):
                 ('order_date', models.DateTimeField(default=django.utils.timezone.now)),
             ],
             options={
-                'db_table': 'Publisher_orders',
+                'db_table': 'catalog:publisher_orders',
                 'managed': False,
             },
         ),

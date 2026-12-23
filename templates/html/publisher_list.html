@@ -6,7 +6,7 @@
 <div class="panel">
     <div style="display: flex; justify-content: space-between; align-items: center;">
         <h2>Publishers</h2>
-        <a href="{% url 'add_publisher' %}" class="editBookBtn">+ Add Publisher</a>
+        <a href="{% url 'catalog:add_publisher' %}" class="editBookBtn">+ Add Publisher</a>
     </div>
     <hr>
 
@@ -29,7 +29,7 @@
                     <td>{{ p.address }}</td>
                     <td>{{ p.telephone_number }}</td>
                     <td>
-                        <a href="{% url 'edit_publisher' p.publisher_id %}" class="editBookBtn">Edit</a>
+                        <a href="{% url 'catalog:edit_publisher' p.publisher_id %}" class="editBookBtn">Edit</a>
                     </td>
                 </tr>
                 {% endfor %}

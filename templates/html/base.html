@@ -14,13 +14,13 @@
         <hr>
         {% if user.is_authenticated %}
             {% if user.is_staff %}
-                <a href="{% url 'admin_dashboard' %}" class="nav-btn {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">Dashboard</a>
-                <a href="{% url 'add_book' %}" class="nav-btn {% if request.resolver_match.url_name == 'add_book' %}active{% endif %}">Add New Book</a>
+                <a href="{% url 'catalog:admin_dashboard' %}" class="nav-btn {% if request.resolver_match.url_name == 'catalog:admin_dashboard' %}active{% endif %}">Dashboard</a>
+                <a href="{% url 'catalog:add_book' %}" class="nav-btn {% if request.resolver_match.url_name == 'catalog:add_book' %}active{% endif %}">Add New Book</a>
             {% endif %}
-            <a href="{% url 'search' %}" class="nav-btn {% if request.resolver_match.url_name == 'search' %}active{% endif %}">Search For Book</a>
+            <a href="{% url 'catalog:search' %}" class="nav-btn {% if request.resolver_match.url_name == 'catalog:search' %}active{% endif %}">Search For Book</a>
             {% if user.is_staff %}
-                <a href="{% url 'publisher_list' %}" class="nav-btn {% if request.resolver_match.url_name == 'publisher_list' %}active{% endif %}">Publishers</a>
-                <a href="{% url 'publisher_orders' %}" class="nav-btn {% if request.resolver_match.url_name == 'publisher_orders' %}active{% endif %}">View Publisher Orders</a>
+                <a href="{% url 'catalog:publisher_list' %}" class="nav-btn {% if request.resolver_match.url_name == 'catalog:publisher_list' %}active{% endif %}">Publishers</a>
+                <a href="{% url 'catalog:publisher_orders' %}" class="nav-btn {% if request.resolver_match.url_name == 'catalog:publisher_orders' %}active{% endif %}">View Publisher Orders</a>
                 <a href="{% url 'system_reports' %}" class="nav-btn {% if request.resolver_match.url_name == 'system_reports' %}active{% endif %}">System Reports</a>
             {% endif %}
         {% endif %}

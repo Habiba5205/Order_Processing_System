@@ -11,7 +11,7 @@
 
     <form method="post"
           class="addBookForm"
-          action="{% if mode == 'edit' %}{% url 'edit_publisher' publisher.publisher_id %}{% else %}{% url 'add_publisher' %}{% endif %}">
+          action="{% if mode == 'edit' %}{% url 'catalog:edit_publisher' publisher.publisher_id %}{% else %}{% url 'catalog:add_publisher' %}{% endif %}">
         {% csrf_token %}
         {{ form.non_field_errors }}
 
@@ -33,7 +33,7 @@
             <button type="submit" class="saveEditBtn">
                 {% if mode == "edit" %}Save Changes{% else %}Add Publisher{% endif %}
             </button>
-            <a href="{% url 'publisher_list' %}" class="cancelEditBtn">Cancel</a>
+            <a href="{% url 'catalog:publisher_list' %}" class="cancelEditBtn">Cancel</a>
         </div>
     </form>
 </div>

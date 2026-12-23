@@ -15,33 +15,41 @@ from .permissions import admin_required, is_admin
 
 
 @login_required                      #customers AND admins can search
-def search_books(request):
-    form = BookSearchForm(request.GET)
-    books = Book.objects.select_related("publisher").prefetch_related("authors")
 
-    if form.is_valid():
-        cd = form.cleaned_data
-        if cd["isbn"]:
-            books = books.filter(isbn__icontains=normalize_isbn(cd["isbn"]))
-        if cd["title"]:
-            books = books.filter(title__icontains=cd["title"])
-        if cd["category"]:
-            books = books.filter(category=cd["category"])
-        if cd["author"]:
-            books = books.filter(authors__author_name__icontains=cd["author"])
-        if cd["publisher"]:
-            books = books.filter(publisher__publisher_name__icontains=cd["publisher"])
+def search_books(request):
+    search_choice = request.GET.get("searchChoice", "ISBNSearch")
+    query = request.GET.get("q", "").strip()
+
+    books = (
+        Book.objects.select_related("publisher")
+        .prefetch_related("authors")
+    )
+
+    if query:
+        if search_choice == "ISBNSearch":
+            books = books.filter(isbn__icontains=normalize_isbn(query))
+
+        elif search_choice == "titleSearch":
+            books = books.filter(title__icontains=query)
+
+        elif search_choice == "categorySearch":
+            books = books.filter(category__icontains=query)
+
+        elif search_choice == "authorSearch":
+            books = books.filter(authors__author_name__icontains=query)
+
+        elif search_choice == "publisherSearch":
+            books = books.filter(publisher__publisher_name__icontains=query)
 
     books = books.distinct().order_by("title")
+
     page_obj = Paginator(books, 20).get_page(request.GET.get("page"))
 
-    params = request.GET.copy()
-    params.pop("page", None)
     return render(request, "html/search.html", {
-        "form": form,
+        "search_choice": search_choice,
+        "query": query,
         "page_obj": page_obj,
         "total": page_obj.paginator.count,
-        "querystring": params.urlencode(),
     })
 
 
