@@ -5,13 +5,13 @@
 <head>
     <title>Customer Dashboard</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{% static 'catalog/css/customerDashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'css/customerDashboard.css' %}">
 </head>
 
 <body>
     <div class="header">
         <div>
-            <img class="logo" src="{% static 'catalog/images/logo.png' %}" alt="Logo image">
+            <img class="logo" src="{% static 'images/logo.png' %}" alt="Logo image">
         </div>
         <hr>
         <form method="get" action="" style="display: flex; align-items: center; gap: 6px; margin: 0;">
@@ -24,24 +24,24 @@
             </select>
             <input type="text" name="q" value="{{ query|default:'' }}" placeholder="Search For Book">
             <button type="submit" class="search-btn">
-                <img src="{% static 'catalog/images/search.png' %}" class="option search" alt="Search image">
+                <img src="{% static 'images/search.png' %}" class="option search" alt="Search image">
             </button>
         </form>
         <hr>
         <div>
             <button type="button" class="nav-btn" data-target="userPanel">
-                <img src="{% static 'catalog/images/user.png' %}" class="option user" alt="Profile">
+                <img src="{% static 'images/user.png' %}" class="option user" alt="Profile">
             </button>
             <button type="button" class="nav-btn" data-target="cartPanel">
-                <img src="{% static 'catalog/images/shoppingcart.png' %}" class="option shoppingcart" alt="Cart">
+                <img src="{% static 'images/shoppingcart.png' %}" class="option shoppingcart" alt="Cart">
             </button>
             <button type="button" id="logoutBtn">
-                <img src="{% static 'catalog/images/exit.png' %}" class="option exit" alt="Exit image">
+                <img src="{% static 'images/exit.png' %}" class="option exit" alt="Exit image">
             </button>
             <dialog id="logoutModal" class="modal logoutModal">
                 <p>Are you sure you want to logout?</p>
                 <div class="modalBtn">
-                    <form method="post" action="{% url 'catalog:admin_logout' %}">
+                    <form method="post" action="{% url 'logout' %}">
                         {% csrf_token %}
                         <button type="submit" id="yesBtn">Yes</button>
                     </form>
@@ -77,8 +77,8 @@
                             <hr>
                             <form method="post" action="">
                                 {% csrf_token %}
-                                <input type="hidden" name="isbn" value="{{ book.isbn }}">
-                                <button type="submit" name="action" value="add_to_cart" class="viewDetails">Add to Cart</button>
+                                <input type="hidden" name="ISBN" value="{{ book.isbn }}">
+                                <button type="submit" name="quantity" value="add_to_cart" class="viewDetails">Add to Cart</button>
                             </form>
                         </dialog>
 
@@ -181,15 +181,15 @@
                         <legend for="password">Password:</legend>
                         <input type="password" id="password" name="password"><br><br>
                         <legend for="email">Email:</legend>
-                        <input type="email" id="email" name="email" value="{{ user.email }}" required><br><br>
+                        <input type="email" id="email" name="email" value="{{ user.customer.email }}" required><br><br>
                         <legend for="fname">First Name:</legend>
-                        <input type="text" id="fname" name="first_name" value="{{ user.first_name }}" required><br><br>
+                        <input type="text" id="fname" name="first_name" value="{{ user.customer.first_name }}" required><br><br>
                         <legend for="lname">Last Name:</legend>
-                        <input type="text" id="lname" name="last_name" value="{{ user.last_name }}" required><br><br>
+                        <input type="text" id="lname" name="last_name" value="{{ user.customer.last_name }}" required><br><br>
                         <legend for="phone">Phone Number:</legend>
-                        <input type="tel" id="phone" name="phone" value="{{ customer.phone_number }}" required><br><br>
+                        <input type="tel" id="phone" name="phone_number" value="{{ user.customer.phone_number }}" required><br><br>
                         <legend for="address">Shipping Address:</legend>
-                        <input type="text" id="address" name="address" value="{{ customer.shipping_address }}" required><br>
+                        <input type="text" id="shipping_address" name="shipping_address" value="{{ user.customer.shipping_address }}" required><br>
                     </div>
                     <button type="submit">Edit details</button>
                     <hr>
@@ -256,7 +256,7 @@
         </dialog>
     </div>
 
-    <script src="{% static 'catalog/js/customerDashboard.js' %}"></script>
+    <script src="{% static 'js/customerDashboard.js' %}"></script>
 </body>
 
 </html>

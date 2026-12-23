@@ -1,9 +1,9 @@
 const loginForm = document.getElementById('loginForm');
 
 if (loginForm) {
-    loginForm.addEventListener('submit', async function (event) {
-        event.preventDefault();
-
+    loginForm.addEventListener('submit', function (event) {
+       // event.preventDefault();
+/*
         const username = document.getElementById('username').value.trim();
         const password = document.getElementById('password').value;
 
@@ -24,6 +24,6 @@ if (loginForm) {
         } catch (error) {
             console.error("Login error:", error);
             showError("Cannot connect to the server. Please check your internet or try again later.");
-        }
+        }*/
     });
 }

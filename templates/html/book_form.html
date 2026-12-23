@@ -1,4 +1,4 @@
-{% extends "catalog/base.html" %}
+{% extends "html/base.html" %}
 
 {% block title %}
     {% if mode == "edit" %}Edit Book{% else %}Add New Book{% endif %} - booksGalore
@@ -11,7 +11,7 @@
 
     <form method="post"
           class="addBookForm"
-          action="{% if mode == 'edit' %}{% url 'catalog:edit_book' book.isbn %}{% else %}{% url 'catalog:add_book' %}{% endif %}">
+          action="{% if mode == 'edit' %}{% url 'edit_book' book.isbn %}{% else %}{% url 'add_book' %}{% endif %}">
         {% csrf_token %}
         {{ form.non_field_errors }}
 

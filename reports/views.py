@@ -12,7 +12,7 @@ DB_ERROR = "Could not generate the report. Check that the sales tables exist."
 
 @admin_required
 def dashboard(request):
-    return render(request, "reports/dashboard.html")
+    return render(request, "html/admin_dashboard.html")
 
 
 @admin_required
@@ -25,7 +25,7 @@ def sales_report(request):
             summary, daily = queries.sales_summary(cd["start_date"], cd["end_date"])
         except DatabaseError:
             messages.error(request, DB_ERROR)
-    return render(request, "reports/sales.html",
+    return render(request, "html/system_reports.html",
                   {"form": form, "summary": summary, "daily": daily})
 
 
@@ -36,7 +36,7 @@ def top_customers_report(request):
         customers = queries.top_customers()
     except DatabaseError:
         messages.error(request, DB_ERROR)
-    return render(request, "reports/top_customers.html", {"customers": customers})
+    return render(request, "html/system_reports.html", {"customers": customers})
 
 
 @admin_required
@@ -49,7 +49,7 @@ def top_books_report(request):
             books = queries.top_books(category)
         except DatabaseError:
             messages.error(request, DB_ERROR)
-    return render(request, "reports/top_books.html",
+    return render(request, "html/system_reports.html",
                   {"form": form, "books": books, "category": category})
 
 
@@ -63,7 +63,7 @@ def book_orders_report(request):
             stats, orders = queries.book_order_stats(book.isbn)
         except DatabaseError:
             messages.error(request,DB_ERROR)
-    return render(request, "reports/book_orders.html",
+    return render(request, "html/system_reports.html",
                   {"form": form, "book": book, "stats": stats, "orders": orders})
 
 
@@ -74,5 +74,5 @@ def pending_orders_report(request):
         orders = queries.pending_orders()
     except DatabaseError:
         messages.error(request,DB_ERROR)
-    return render(request, "reports/pending_orders.html",
+    return render(request, "html/system_reports.html",
                   {"orders": orders, "count": len(orders)})

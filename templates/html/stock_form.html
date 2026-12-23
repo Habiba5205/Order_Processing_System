@@ -1,4 +1,4 @@
-{% extends "catalog/base.html" %}
+{% extends "html/base.html" %}
 
 {% block title %}Update Stock - booksGalore{% endblock %}
 
@@ -10,7 +10,7 @@
     <p><strong>Title:</strong> {{ book.title }}</p>
     <p><strong>Current Stock Quantity:</strong> {{ book.stock_quantity }}</p>
 
-    <form method="post" action="{% url 'catalog:update_stock' book.isbn %}" class="addBookForm">
+    <form method="post" action="{% url 'update_stock' book.isbn %}" class="addBookForm">
         {% csrf_token %}
         {{ form.non_field_errors }}
 
@@ -22,7 +22,7 @@
 
         <div style="margin-top: 14px;">
             <button type="submit" class="saveEditBtn">Update Stock</button>
-            <a href="{% url 'catalog:search' %}" class="cancelEditBtn" style="text-decoration: none; margin-left: 8px;">Cancel</a>
+            <a href="{% url 'search' %}" class="cancelEditBtn" style="text-decoration: none; margin-left: 8px;">Cancel</a>
         </div>
     </form>
 </div>

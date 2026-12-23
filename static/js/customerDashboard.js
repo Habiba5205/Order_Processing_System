@@ -16,6 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     navBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
+            if(!sidePanel || !content) return;
             const targetId = btn.dataset.target;
 
             if (activeTarget === targetId && sidePanel.classList.contains("open")) {
@@ -109,9 +110,10 @@ document.addEventListener("DOMContentLoaded", () => {
             const currentMonth = now.getMonth() + 1;
 
             const isValidCard = /^\d{16}$/.test(cardNumber);
+            const isValidMonth = expMonth >= 1 && expMonth <= 12;
             const isNotExpired = expYear > currentYear || (expYear === currentYear && expMonth >= currentMonth);
 
-            if (!isValidCard || !isNotExpired) {
+            if (!isValidCard ||!isValidMonth || !isNotExpired) {
                 e.preventDefault();
                 alert("Please enter a valid 16-digit card number and an unexpired date.");
             }

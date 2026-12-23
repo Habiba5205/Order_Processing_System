@@ -1,4 +1,4 @@
-{% extends "catalog/base.html" %}
+{% extends "html/base.html" %}
 
 {% block title %}Publisher Orders - booksGalore{% endblock %}
 
@@ -37,7 +37,7 @@
                         <td>
                             {% if o.order_status|lower == "pending" %}
                                 <form method="post"
-                                      action="{% url 'catalog:confirm_publisher_order' o.order_id %}"
+                                      action="{% url 'confirm_publisher_order' o.order_id %}"
                                       style="display: inline;">
                                     {% csrf_token %}
                                     <button type="submit" class="confirmOrderBtn">Confirm</button>

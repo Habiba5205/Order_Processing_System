@@ -11,7 +11,16 @@ def register(request):
     if request.method == 'POST':
         user_form = RegisterationForm(request.POST)
         customer_form = CustomerRegisterationForm(request.POST)
+        user_valid = user_form.is_valid()
+        customer_valid = customer_form.is_valid()
+
+        print("USER ERRORS:", user_form.errors)
+        print("CUSTOMER ERRORS:", customer_form.errors)
+
+
         if user_form.is_valid() and customer_form.is_valid():
+            print("USER ERRORS:", user_form.errors)
+            print("CUSTOMER ERRORS:", customer_form.errors)
             with transaction.atomic():
                 user = user_form.save()
                 customer = customer_form.save(commit=False)
@@ -23,7 +32,7 @@ def register(request):
     else:
         user_form = RegisterationForm()
         customer_form = CustomerRegisterationForm()
-    return render(request, 'catalog/signup.html',{'user_form': user_form,'customer_form':customer_form})
+    return render(request, 'html/signup.html',{'user_form': user_form,'customer_form':customer_form})
 
 def profile(request):
     if not request.user.is_authenticated:
@@ -31,7 +40,7 @@ def profile(request):
         return redirect('login')
     if request.user.role == 'ADMIN':
         return redirect('catalog:admin_dashboard')
-    return render(request, 'catalog/customerDashboard.html', {'user': request.user})
+    return render(request, 'html/customerDashboard.html', {'user': request.user})
        
 def login_view(request):
     if request.method == 'POST':
@@ -49,7 +58,7 @@ def login_view(request):
             messages.error(request,'loged in failed!Invalid username or password')
             return redirect('login')
     else:
-        return render(request,'catalog/login.html')
+        return render(request,'html/login.html')
 
 def logout_view(request):
     if request.user.is_authenticated:
@@ -72,10 +81,10 @@ def update_profile(request):
                 return redirect('profile')
             else:
                 messages.error(request,'Invalid data.Please try again!')
-                return render(request, 'catalog/customerDashboard.html', {'form': form})
+                return render(request, 'html/customerDashboard.html', {'form': form})
         else:
             form = UpdateProfileForm(instance=request.user.customer)
-            return render(request,'catalog/customerDashboard.html',{'form': form} )
+            return render(request,'html/customerDashboard.html',{'form': form} )
 
 def change_password(request):
     if not request.user.is_authenticated:
@@ -90,5 +99,5 @@ def change_password(request):
             return redirect('profile')
     else:
         form = PasswordChangeForm(request.user)
-    return render(request,'catalog/customerDashboard.html',{'form':form}) 
+    return render(request,'html/customerDashboard.html',{'form':form}) 
                 

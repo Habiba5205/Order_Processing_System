@@ -219,7 +219,7 @@ def checkout(request):
         return redirect("view-cart")
     '''
     # Accept only the two predefined demo cards.
-    if card_number not in (DEMO_SUCCESS_CARD, DEMO_DECLINED_CARD):
+     if card_number not in (DEMO_SUCCESS_CARD, DEMO_DECLINED_CARD):
         messages.error(
             request,
             "Please use one of the supported demo card numbers."

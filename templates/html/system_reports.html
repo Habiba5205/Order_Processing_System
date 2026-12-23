@@ -1,4 +1,4 @@
-{% extends "catalog/base.html" %}
+{% extends "html/base.html" %}
 
 {% block title %}System Reports - booksGalore{% endblock %}
 
@@ -25,7 +25,7 @@
 
     {% if active_report == 'total_sales' or not active_report %}
         <h2>Total Sales in Specific Time Period</h2>
-        <form method="get" action="{% url 'catalog:system_reports' %}">
+        <form method="get" action="{% url 'system_reports' %}">
             <input type="hidden" name="report" value="total_sales">
             <div class="inputDates">
                 <div>
@@ -90,7 +90,7 @@
 
     {% elif active_report == 'top_books' %}
         <h2>Top 3 Selling Books by Category</h2>
-        <form method="get" action="{% url 'catalog:system_reports' %}" class="searchBar">
+        <form method="get" action="{% url 'system_reports' %}" class="searchBar">
             <input type="hidden" name="report" value="top_books">
             <p>Select Category:</p>
             <select name="category" style="width: 240px; margin-bottom: 0;" required>
@@ -132,7 +132,7 @@
     {# (d) Total Number of Times a Specific Book Has Been Ordered #}
     {% elif active_report == 'book_order_count' %}
         <h2>Total Number of Times a Book Has Been Ordered</h2>
-        <form method="get" action="{% url 'catalog:system_reports' %}" class="searchBar">
+        <form method="get" action="{% url 'system_reports' %}" class="searchBar">
             <input type="hidden" name="report" value="book_order_count">
             <p>Enter Book ISBN:</p>
             <input type="text" id="searchInput" name="isbn" value="{{ searched_isbn|default:'' }}" placeholder="e.g. 978-0441172719" required>

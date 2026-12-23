@@ -1,4 +1,4 @@
-{% extends "catalog/base.html" %}
+{% extends "html/base.html" %}
 
 {% block title %}Admin Dashboard - booksGalore{% endblock %}
 
@@ -40,7 +40,7 @@
                     <td>{{ b.stock_quantity }}</td>
                     <td>{{ b.threshold }}</td>
                     <td>
-                        <a href="{% url 'catalog:update_stock' b.isbn %}" class="editBookBtn">Update Stock</a>
+                        <a href="{% url 'update_stock' b.isbn %}" class="editBookBtn">Update Stock</a>
                     </td>
                 </tr>
                 {% endfor %}

@@ -37,7 +37,7 @@ def search_books(request):
 
     params = request.GET.copy()
     params.pop("page", None)
-    return render(request, "catalog/search.html", {
+    return render(request, "html/search.html", {
         "form": form,
         "page_obj": page_obj,
         "total": page_obj.paginator.count,
@@ -56,7 +56,7 @@ def add_book(request):
         else:
             messages.success(request, f"Book {book.isbn} was added.")
             return redirect(f"{reverse('catalog:search')}?isbn={book.isbn}")
-    return render(request, "catalog/book_form.html", {"form": form, "mode": "add"})
+    return render(request, "html/book_form.html", {"form": form, "mode": "add"})
 
 
 @admin_required
@@ -71,7 +71,7 @@ def edit_book(request, isbn):
         else:
             messages.success(request, f"Book {book.isbn} was updated.")
             return redirect(f"{reverse('catalog:search')}?isbn={book.isbn}")
-    return render(request, "catalog/book_form.html",
+    return render(request, "html/book_form.html",
                   {"form": form, "mode": "edit", "book": book})
 
 
@@ -91,7 +91,7 @@ def update_stock(request, isbn):
         else:
             messages.success(request, "Stock updated.")
             return redirect(f"{reverse('catalog:search')}?isbn={isbn}")
-    return render(request, "catalog/stock_form.html", {"form": form, "book": book})
+    return render(request, "html/stock_form.html", {"form": form, "book": book})
 
 
 @admin_required
@@ -101,7 +101,7 @@ def publisher_orders(request):
               .order_by("-order_date", "-order_id"))
     if status in ("PENDING", "CONFIRMED"):
         orders = orders.filter(order_status__iexact=status)
-    return render(request, "catalog/publisher_orders.html",
+    return render(request, "html/publisher_orders.html",
                   {"orders": orders, "status": status})
 
 
@@ -123,7 +123,7 @@ def confirm_publisher_order(request, order_id):
 
 @admin_required
 def publisher_list(request):
-    return render(request, "catalog/publisher_list.html",
+    return render(request, "html/publisher_list.html",
                   {"publishers": Publisher.objects.order_by("publisher_name")})
 
 
@@ -138,7 +138,7 @@ def add_publisher(request):
         else:
             messages.success(request, "Publisher added.")
             return redirect("catalog:publisher_list")
-    return render(request, "catalog/publisher_form.html", {"form": form, "mode": "add"})
+    return render(request, "html/publisher_form.html", {"form": form, "mode": "add"})
 
 
 @admin_required
@@ -153,7 +153,7 @@ def edit_publisher(request, publisher_id):
         else:
             messages.success(request, "Publisher updated.")
             return redirect("catalog:publisher_list")
-    return render(request, "catalog/publisher_form.html",
+    return render(request, "html/publisher_form.html",
                   {"form": form, "mode": "edit", "publisher": publisher})
 
 
@@ -168,7 +168,7 @@ def add_author(request):
         else:
             messages.success(request, "Author added.")
             return redirect("catalog:add_book")
-    return render(request, "catalog/author_form.html", {"form": form})
+    return render(request, "html/author_form.html", {"form": form})
 
 
 
@@ -196,7 +196,7 @@ def admin_login(request):
 
     return render(
         request,
-        "catalog/login.html",
+        "html/login.html",
         {"form": form, "next": next_url}
     )
 
@@ -212,7 +212,7 @@ def admin_logout(request):
 def admin_dashboard(request):
     low_stock = (Book.objects.filter(stock_quantity__lte=F("threshold"))
                  .select_related("publisher").order_by("stock_quantity")[:10])
-    return render(request, "catalog/admin_dashboard.html", {
+    return render(request, "html/admin_dashboard.html", {
         "book_count": Book.objects.count(),
         "pending_orders": PublisherOrder.objects.filter(
             order_status__iexact="Pending").count(),

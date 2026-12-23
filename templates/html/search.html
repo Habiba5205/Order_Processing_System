@@ -1,4 +1,4 @@
-{% extends "catalog/base.html" %}
+{% extends "html/base.html" %}
 
 {% block title %}Search Books - booksGalore{% endblock %}
 
@@ -6,7 +6,7 @@
 <h2>Search For Book</h2><hr>
 
 <div class="panel">
-    <form method="get" action="{% url 'catalog:search' %}">
+    <form method="get" action="{% url 'search' %}">
         <div class="radioOptions">
             <label class="radioBtn">
                 <input type="radio" name="searchChoice" value="ISBNSearch"
@@ -89,10 +89,10 @@
                         <td>{{ book.threshold }}</td>
                         {% if user.is_authenticated and user.is_staff %}
                             <td>
-                                <a href="{% url 'catalog:edit_book' book.isbn %}" class="editBookBtn">Edit</a>
+                                <a href="{% url 'edit_book' book.isbn %}" class="editBookBtn">Edit</a>
                             </td>
                             <td>
-                                <a href="{% url 'catalog:update_stock' book.isbn %}" class="orderBookBtn">Update Stock</a>
+                                <a href="{% url 'update_stock' book.isbn %}" class="orderBookBtn">Update Stock</a>
                             </td>
                         {% endif %}
                     </tr>

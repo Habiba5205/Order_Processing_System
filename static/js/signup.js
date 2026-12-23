@@ -15,17 +15,18 @@ function showError(message) {
 const signupForm = document.getElementById('signupForm');
 
 if (signupForm) {
-    signupForm.addEventListener('submit', async function (e) {
-        e.preventDefault();
+    signupForm.addEventListener('submit',  function (e) {
+        //e.preventDefault();
 
         const password = document.getElementById('password').value;
         const confirmPassword = document.getElementById('confirmPassword').value;
 
         if (password !== confirmPassword) {
+            e.preventDefault();
             showError("Passwords do not match.");
             return;
         }
-
+  /*
         const formData = {
             username: document.getElementById('username').value.trim(),
             password: password,
@@ -54,6 +55,8 @@ if (signupForm) {
             console.error("Signup error:", error);
             showError("Unable to connect to the server. Please try again.");
         }
+     */
     });
+    
 }
 

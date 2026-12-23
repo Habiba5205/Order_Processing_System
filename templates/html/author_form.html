@@ -1,4 +1,4 @@
-{% extends "catalog/base.html" %}
+{% extends "html/base.html" %}
 
 {% block title %}Add Author - booksGalore{% endblock %}
 
@@ -7,7 +7,7 @@
     <h2>Add Author</h2>
     <hr>
 
-    <form method="post" action="{% url 'catalog:add_author' %}" class="addBookForm">
+    <form method="post" action="{% url 'add_author' %}" class="addBookForm">
         {% csrf_token %}
         {{ form.non_field_errors }}
 
@@ -19,7 +19,7 @@
 
         <div style="margin-top: 14px;">
             <button type="submit" class="saveEditBtn">Add Author</button>
-            <a href="{% url 'catalog:add_book' %}" class="cancelEditBtn">Back to Add Book</a>
+            <a href="{% url 'add_book' %}" class="cancelEditBtn">Back to Add Book</a>
         </div>
     </form>
 </div>

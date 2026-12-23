@@ -5,35 +5,36 @@
 <head>
     <title>Signup Page</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{% static 'catalog/css/login.css' %}">
+    <link rel="stylesheet" href="{% static 'css/login.css' %}">
 </head>
 
 <body>
     <div class="container">
         <h1>SIGN UP</h1>
         <div class="inner">
-            <form method="POST" id="signupForm" action="">
+            <form method="POST" id="signupForm" action="{% url 'register' %}">
+                {% csrf_token %}
                 <p id="errorMessage" hidden></p><br><br>
                 <div class="info">
                     <div class="left">
                         <legend for="username">Username:</legend>
-                        <input type="text" id="username" required><br>
+                        <input type="text" id="username" name="username" required><br>
                         <legend for="password">Password:</legend>
-                        <input type="password" id="password" required><br>
+                        <input type="password" id="password" name="password1" required><br>
                         <legend for="confirmPassword">Confirm Password:</legend>
-                        <input type="password" id="confirmPassword" required><br>
+                        <input type="password" id="confirmPassword" name="password2" required><br>
                         <legend for="email">Email:</legend>
-                        <input type="email" id="email" required><br>
+                        <input type="email" id="email" name="email" required><br>
                     </div>
                     <div class="right">
                         <legend for="fname">First Name:</legend>
-                        <input type="text" id="fname" required><br>
+                        <input type="text" id="fname" name="first_name" required><br>
                         <legend for="lname">Last Name:</legend>
-                        <input type="text" id="lname" required><br>
+                        <input type="text" id="lname" name="last_name" required><br>
                         <legend for="phone">Phone Number:</legend>
-                        <input type="tel" id="phone" required><br>
+                        <input type="tel" id="phone" name="phone_number" required><br>
                         <legend for="address">Shipping Address:</legend>
-                        <input type="text" id="address" required><br>
+                        <input type="text" id="address" name="shipping_address" required><br>
                     </div>
                 </div>
                 <button type="submit">Sign up</button>
@@ -41,11 +42,11 @@
                 <p>Already have an account?<a href="{% url 'login' %}">Login Now!</a></p>
             </form>
             <div class="image">
-                <img src="{% static 'catalog/images/signup.png' %}" alt="Signing up">
+                <img src="{% static 'images/signup.png' %}" alt="Signing up">
             </div>
         </div>
     </div>
-    <script src="{% static 'catalog/js/signup.js' %}"></script>
+    <script src="{% static 'js/signup.js' %}"></script>
 </body>
 
 </html>
