@@ -217,7 +217,7 @@ def checkout(request):
             "The card has expired or the date is invalid (use YYYY-MM)."
         )
         return redirect("view-cart")
-
+    '''
     # Accept only the two predefined demo cards.
     if card_number not in (DEMO_SUCCESS_CARD, DEMO_DECLINED_CARD):
         messages.error(
@@ -225,7 +225,7 @@ def checkout(request):
             "Please use one of the supported demo card numbers."
         )
         return redirect("view-cart")
-
+    '''
     try:
         with transaction.atomic():
             with connection.cursor() as cursor:
