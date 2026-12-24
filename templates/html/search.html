@@ -3,7 +3,7 @@
 {% block title %}Search Books - booksGalore{% endblock %}
 
 {% block content %}
-<h2>Search For Book</h2><hr>
+<h2>Browse & Search Books</h2><hr>
 
 <div class="panel">
     <form method="get" action="{% url 'catalog:search' %}">
@@ -49,73 +49,75 @@
     </form>
     <hr>
 
-    {% if query %}
-        {% if page_obj %}
-            <table class="resultsTable" id="resultsTable">
-                <thead>
-                    <tr>
-                        <th>ISBN</th>
-                        <th>Title</th>
-                        <th>Category</th>
-                        <th>Authors</th>
-                        <th>Publisher</th>
-                        <th>Year</th>
-                        <th>Price</th>
-                        <th>Stock</th>
-                        <th>Threshold</th>
-                        {% if user.is_authenticated and user.is_staff %}
-                            <th>Edit</th>
-                            <th>Stock</th>
-                        {% endif %}
-                    </tr>
-                </thead>
-                <tbody id="resultsBody">
-                    {% for book in page_obj %}
-                    <tr>
-                        <td>{{ book.isbn }}</td>
-                        <td>{{ book.title }}</td>
-                        <td>{{ book.category }}</td>
-                        <td>
-                            {% for author in book.authors.all %}
-                                {{ author.author_name }}{% if not forloop.last %}, {% endif %}
-                            {% empty %}
-                                —
-                            {% endfor %}
-                        </td>
-                        <td>{{ book.publisher.publisher_name }}</td>
-                        <td>{{ book.publication_year }}</td>
-                        <td>${{ book.selling_price }}</td>
-                        <td>{{ book.stock_quantity }}</td>
-                        <td>{{ book.threshold }}</td>
-                        {% if user.is_authenticated and user.is_staff %}
-                            <td>
-                                <a href="{% url 'catalog:edit_book' book.isbn %}" class="editBookBtn">Edit</a>
-                            </td>
-                            <td>
-                                <a href="{% url 'catalog:update_stock' book.isbn %}" class="orderBookBtn">Update Stock</a>
-                            </td>
-                        {% endif %}
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
 
-            {% if page_obj.has_other_pages %}
-                <div style="margin-top: 16px; display: flex; gap: 10px; align-items: center;">
-                    {% if page_obj.has_previous %}
-                        <a href="?searchChoice={{ search_choice }}&q={{ query }}&page={{ page_obj.previous_page_number }}" class="editBookBtn">Previous</a>
+{% if page_obj %}
+    {% if page_obj.object_list %}
+        <table class="resultsTable" id="resultsTable">
+            <thead>
+                <tr>
+                    <th>ISBN</th>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Authors</th>
+                    <th>Publisher</th>
+                    <th>Year</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Threshold</th>
+                    {% if user.is_authenticated and user.role == "ADMIN" %}
+                        <th>Edit</th>
+                        <th>Stock</th>
                     {% endif %}
-                    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
-                    {% if page_obj.has_next %}
-                        <a href="?searchChoice={{ search_choice }}&q={{ query }}&page={{ page_obj.next_page_number }}" class="editBookBtn">Next</a>
+                </tr>
+            </thead>
+            <tbody id="resultsBody">
+                {% for book in page_obj %}
+                <tr>
+                    <td>{{ book.isbn }}</td>
+                    <td>{{ book.title }}</td>
+                    <td>{{ book.category }}</td>
+                    <td>
+                        {% for author in book.authors.all %}
+                            {{ author.author_name }}{% if not forloop.last %}, {% endif %}
+                        {% empty %}
+                            —
+                        {% endfor %}
+                    </td>
+                    <td>{{ book.publisher.publisher_name }}</td>
+                    <td>{{ book.publication_year }}</td>
+                    <td>${{ book.selling_price }}</td>
+                    <td>{{ book.stock_quantity }}</td>
+                    <td>{{ book.threshold }}</td>
+                    {% if user.is_authenticated and user.role == "ADMIN" %}
+                        <td>
+                            <a href="{% url 'catalog:edit_book' book.isbn %}" class="editBookBtn">Edit</a>
+                        </td>
+                        <td>
+                            <a href="{% url 'catalog:update_stock' book.isbn %}" class="orderBookBtn">Update Stock</a>
+                        </td>
                     {% endif %}
-                </div>
-            {% endif %}
-        {% else %}
-            <p id="searchMessage" style="color: #2d4d3f; font-weight: bold; margin-top: 15px;">
-                No books found matching your search.
-            </p>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if page_obj.has_other_pages %}
+            <div style="margin-top: 16px; display: flex; gap: 10px; align-items: center;">
+                {% if page_obj.has_previous %}
+                    <a href="?searchChoice={{ search_choice }}&q={{ query }}&page={{ page_obj.previous_page_number }}" class="editBookBtn">Previous</a>
+                {% endif %}
+                <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}
+                    <a href="?searchChoice={{ search_choice }}&q={{ query }}&page={{ page_obj.next_page_number }}" class="editBookBtn">Next</a>
+                {% endif %}
+            </div>
         {% endif %}
+    {% else %}
+        <p id="searchMessage" style="color: #2d4d3f; font-weight: bold; margin-top: 15px;">
+            No books found{% if query %} matching your search{% endif %}.
+        </p>
     {% endif %}
+{% endif %}
+
 </div>
 {% endblock %}

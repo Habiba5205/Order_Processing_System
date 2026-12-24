@@ -63,7 +63,8 @@ def add_book(request):
             messages.error(request, "The database rejected this book. Check the values and try again.")
         else:
             messages.success(request, f"Book {book.isbn} was added.")
-            return redirect(f"{reverse('catalog:search')}?isbn={book.isbn}")
+            return redirect("catalog:admin_dashboard")
+    print("BOOK FORM ERRORS:", form.errors)
     return render(request, "html/book_form.html", {"form": form, "mode": "add"})
 
 
@@ -78,7 +79,7 @@ def edit_book(request, isbn):
             messages.error(request, "The database rejected these changes.")
         else:
             messages.success(request, f"Book {book.isbn} was updated.")
-            return redirect(f"{reverse('catalog:search')}?isbn={book.isbn}")
+            return redirect("catalog:admin_dashboard")
     return render(request, "html/book_form.html",
                   {"form": form, "mode": "edit", "book": book})
 
@@ -98,7 +99,7 @@ def update_stock(request, isbn):
             messages.error(request, "Stock update rejected: quantity cannot become negative.")
         else:
             messages.success(request, "Stock updated.")
-            return redirect(f"{reverse('catalog:search')}?isbn={isbn}")
+            return redirect("catalog:admin_dashboard")
     return render(request, "html/stock_form.html", {"form": form, "book": book})
 
 

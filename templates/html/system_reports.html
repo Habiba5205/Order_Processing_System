@@ -1,3 +1,4 @@
+
 {% extends "html/base.html" %}
 
 {% block title %}System Reports - booksGalore{% endblock %}
@@ -6,81 +7,118 @@
 <h1>System Reports</h1>
 
 <div class="panel" id="systemReports">
+
     <div class="reportTypes">
-        <a href="?report=total_sales" class="report-btn {% if active_report == 'total_sales' or not active_report %}active{% endif %}">
+        <a href="{% url 'reports:sales' %}"
+           class="report-btn {% if request.resolver_match.url_name == 'sales' %}active{% endif %}">
             Total Sales
         </a>
-        <a href="?report=top_customers" class="report-btn {% if active_report == 'top_customers' %}active{% endif %}">
+
+        <a href="{% url 'reports:top_customers' %}"
+           class="report-btn {% if request.resolver_match.url_name == 'top_customers' %}active{% endif %}">
             Top 5 Customers
         </a>
-        <a href="?report=top_books" class="report-btn {% if active_report == 'top_books' %}active{% endif %}">
+
+        <a href="{% url 'reports:top_books' %}"
+           class="report-btn {% if request.resolver_match.url_name == 'top_books' %}active{% endif %}">
             Top 3 Best Selling Books
         </a>
-        <a href="?report=book_order_count" class="report-btn {% if active_report == 'book_order_count' %}active{% endif %}">
-            Times a Book Was Ordered
+
+        <a href="{% url 'reports:book_orders' %}"
+           class="report-btn {% if request.resolver_match.url_name == 'book_orders' %}active{% endif %}">
+            Book Publisher Orders
+        </a>
+
+        <a href="{% url 'reports:pending_orders' %}"
+           class="report-btn {% if request.resolver_match.url_name == 'pending_orders' %}active{% endif %}">
+            Pending Publisher Orders
         </a>
     </div>
 
     <hr>
 
-    {% if active_report == 'total_sales' or not active_report %}
+    {# Report 1: Sales Report #}
+    {% if request.resolver_match.url_name == 'sales' %}
+
         <h2>Total Sales in Specific Time Period</h2>
-        <form method="get" action="{% url 'system_reports' %}">
-            <input type="hidden" name="report" value="total_sales">
-            <div class="inputDates">
-                <div>
-                    <label for="start_date">Start Date:</label>
-                    <input type="date" id="start_date" name="start_date" value="{{ start_date|default:'' }}" required>
-                </div>
-                <div>
-                    <label for="end_date">End Date:</label>
-                    <input type="date" id="end_date" name="end_date" value="{{ end_date|default:'' }}" required>
-                </div>
-                <button type="submit" id="searchBtn">Generate Report</button>
-            </div>
+
+        <form method="get" action="{% url 'reports:sales' %}">
+            {{ form.as_p }}
+            <button type="submit" id="searchBtn">Generate Report</button>
         </form>
 
-        {% if sales_summary is not None %}
+        {% if summary is not None %}
+            <h3>Sales Summary</h3>
+
             <table class="resultsTable">
                 <thead>
                     <tr>
-                        <th>Start Date</th>
-                        <th>End Date</th>
+                        <th>Total Orders</th>
                         <th>Total Books Sold</th>
-                        <th>Total Sales Price</th>
+                        <th>Total Sales</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <td>{{ start_date }}</td>
-                        <td>{{ end_date }}</td>
-                        <td>{{ sales_summary.total_books_sold }}</td>
-                        <td>${{ sales_summary.total_price }}</td>
+                        <td>{{ summary.orders_count }}</td>
+                        <td>{{ summary.total_books }}</td>
+                        <td>${{ summary.total_sales }}</td>
                     </tr>
                 </tbody>
             </table>
+
+            <h3>Daily Sales</h3>
+
+            {% if daily %}
+                <table class="resultsTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Books Sold</th>
+                            <th>Sales</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for day in daily %}
+                            <tr>
+                                <td>{{ day.day }}</td>
+                                <td>{{ day.books_sold }}</td>
+                                <td>${{ day.sales }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No sales recorded during this period.</p>
+            {% endif %}
         {% endif %}
 
-    {% elif active_report == 'top_customers' %}
+
+    {# Report 2: Top 5 Customers #}
+    {% elif request.resolver_match.url_name == 'top_customers' %}
+
         <h2>Top 5 Customers</h2>
-        {% if top_customers %}
+
+        {% if customers %}
             <table class="resultsTable">
                 <thead>
                     <tr>
                         <th>Rank</th>
                         <th>Customer Name</th>
                         <th>Email</th>
+                        <th>Number of Orders</th>
                         <th>Total Purchase Amount</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for c in top_customers %}
-                    <tr>
-                        <td>{{ forloop.counter }}</td>
-                        <td>{{ c.name }}</td>
-                        <td>{{ c.email }}</td>
-                        <td>${{ c.total_spent }}</td>
-                    </tr>
+                    {% for c in customers %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ c.first_name }} {{ c.last_name }}</td>
+                            <td>{{ c.email }}</td>
+                            <td>{{ c.orders_count }}</td>
+                            <td>${{ c.total_purchases }}</td>
+                        </tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -88,79 +126,156 @@
             <p>No customer purchases found in the last 3 months.</p>
         {% endif %}
 
-    {% elif active_report == 'top_books' %}
+
+    {# Report 3: Top 3 Selling Books #}
+    {% elif request.resolver_match.url_name == 'top_books' %}
+
         <h2>Top 3 Selling Books by Category</h2>
-        <form method="get" action="{% url 'system_reports' %}" class="searchBar">
-            <input type="hidden" name="report" value="top_books">
+
+        <form method="get" action="{% url 'reports:top_books' %}" class="searchBar">
             <p>Select Category:</p>
-            <select name="category" style="width: 240px; margin-bottom: 0;" required>
-                <option value="">-- Choose Category --</option>
-                {% for cat in categories %}
-                    <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
-                {% endfor %}
-            </select>
+
+            {{ form.category }}
+
             <button type="submit" id="searchBtn">Generate Report</button>
         </form>
 
-        {% if selected_category %}
-            {% if top_books %}
+        {% if category %}
+            {% if books %}
                 <table class="resultsTable">
                     <thead>
                         <tr>
                             <th>Rank</th>
                             <th>ISBN</th>
                             <th>Title</th>
+                            <th>Category</th>
                             <th>Total Copies Sold</th>
+                            <th>Revenue</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {% for b in top_books %}
-                        <tr>
-                            <td>{{ forloop.counter }}</td>
-                            <td>{{ b.isbn }}</td>
-                            <td>{{ b.title }}</td>
-                            <td>{{ b.copies_sold }}</td>
-                        </tr>
+                        {% for b in books %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td>{{ b.isbn }}</td>
+                                <td>{{ b.title }}</td>
+                                <td>{{ b.category }}</td>
+                                <td>{{ b.copies_sold }}</td>
+                                <td>${{ b.revenue }}</td>
+                            </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             {% else %}
-                <p>No sales recorded for category "{{ selected_category }}".</p>
+                <p>No sales recorded for category "{{ category }}".</p>
             {% endif %}
         {% endif %}
 
-    {# (d) Total Number of Times a Specific Book Has Been Ordered #}
-    {% elif active_report == 'book_order_count' %}
-        <h2>Total Number of Times a Book Has Been Ordered</h2>
-        <form method="get" action="{% url 'system_reports' %}" class="searchBar">
-            <input type="hidden" name="report" value="book_order_count">
-            <p>Enter Book ISBN:</p>
-            <input type="text" id="searchInput" name="isbn" value="{{ searched_isbn|default:'' }}" placeholder="e.g. 978-0441172719" required>
-            <button type="submit" id="searchBtn">Check Orders</button>
+
+    {# Report 4: Book Publisher Orders #}
+    {% elif request.resolver_match.url_name == 'book_orders' %}
+
+        <h2>Publisher Orders for a Specific Book</h2>
+
+        <form method="get" action="{% url 'reports:book_orders' %}" class="searchBar">
+            {{ form.as_p }}
+            <button type="submit" id="searchBtn">Generate Report</button>
         </form>
 
-        {% if book_order_stat %}
+        {% if book %}
+            <h3>{{ book.title }} ({{ book.isbn }})</h3>
+
+            {% if stats %}
+                <table class="resultsTable">
+                    <thead>
+                        <tr>
+                            <th>Times Ordered</th>
+                            <th>Total Quantity</th>
+                            <th>Pending Orders</th>
+                            <th>Confirmed Orders</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>{{ stats.times_ordered }}</td>
+                            <td>{{ stats.total_quantity }}</td>
+                            <td>{{ stats.pending }}</td>
+                            <td>{{ stats.confirmed }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            {% endif %}
+
+            <h3>Order History</h3>
+
+            {% if orders %}
+                <table class="resultsTable">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Publisher</th>
+                            <th>Quantity</th>
+                            <th>Order Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                            <tr>
+                                <td>{{ order.order_id }}</td>
+                                <td>{{ order.publisher.publisher_name }}</td>
+                                <td>{{ order.quantity }}</td>
+                                <td>{{ order.order_date }}</td>
+                                <td>{{ order.order_status }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No publisher orders found for this book.</p>
+            {% endif %}
+        {% endif %}
+
+
+    {# Report 5: Pending Publisher Orders #}
+    {% elif request.resolver_match.url_name == 'pending_orders' %}
+
+        <h2>Pending Publisher Orders</h2>
+
+        <h3>Total Pending Orders: {{ count }}</h3>
+
+        {% if orders %}
             <table class="resultsTable">
                 <thead>
                     <tr>
+                        <th>Order ID</th>
                         <th>ISBN</th>
-                        <th>Title</th>
-                        <th>Times Ordered from Publisher</th>
-                        <th>Total Copies Ordered</th>
+                        <th>Book Title</th>
+                        <th>Publisher</th>
+                        <th>Quantity</th>
+                        <th>Order Date</th>
+                        <th>Status</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td>{{ book_order_stat.isbn }}</td>
-                        <td>{{ book_order_stat.title }}</td>
-                        <td>{{ book_order_stat.order_count }}</td>
-                        <td>{{ book_order_stat.total_copies }}</td>
-                    </tr>
+                    {% for order in orders %}
+                        <tr>
+                            <td>{{ order.order_id }}</td>
+                            <td>{{ order.book.isbn }}</td>
+                            <td>{{ order.book.title }}</td>
+                            <td>{{ order.publisher.publisher_name }}</td>
+                            <td>{{ order.quantity }}</td>
+                            <td>{{ order.order_date }}</td>
+                            <td>{{ order.order_status }}</td>
+                        </tr>
+                    {% endfor %}
                 </tbody>
             </table>
-        {% elif searched_isbn %}
-            <p>No book or replenishment orders found for ISBN "{{ searched_isbn }}".</p>
+        {% else %}
+            <p>There are currently no pending publisher orders.</p>
         {% endif %}
+
     {% endif %}
+
 </div>
 {% endblock %}

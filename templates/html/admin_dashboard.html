@@ -5,6 +5,11 @@
 {% block content %}
 <h1>Welcome, Admin!</h1>
 
+<a href="{% url 'catalog:search' %}" class="addBook"
+   style="display: inline-block; text-decoration: none;">
+    View All Books
+</a>
+
 <div class="panel">
     <h2>Overview</h2>
     <hr>

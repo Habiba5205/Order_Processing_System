@@ -474,7 +474,7 @@ def test_sales_report_valid_dates(
         date(2026, 1, 1),
         date(2026, 1, 31),
     )
-    assert captured["template"] == "reports/sales.html"
+    assert captured["template"] == "html/system_reports.html"
     assert captured["context"]["summary"] == expected_summary
     assert captured["context"]["daily"] == expected_daily
 
@@ -594,7 +594,7 @@ def test_top_customers_report_success(
     response = views.top_customers_report(request)
 
     assert response.status_code == 200
-    assert captured["template"] == "reports/top_customers.html"
+    assert captured["template"] == "html/system_reports.html"
     assert captured["context"]["customers"] == expected_customers
 
 
@@ -682,7 +682,7 @@ def test_top_books_report_success(
 
     assert response.status_code == 200
     assert called_with["category"] == "Science"
-    assert captured["template"] == "reports/top_books.html"
+    assert captured["template"] == "html/system_reports.html"
     assert captured["context"]["books"] == expected_books
     assert captured["context"]["category"] == "Science"
 
@@ -827,7 +827,7 @@ def test_book_orders_report_success(
     assert response.status_code == 200
     assert called_with["isbn"] == "9780306406157"
 
-    assert captured["template"] == "reports/book_orders.html"
+    assert captured["template"] == "html/system_reports.html"
     assert captured["context"]["book"] == selected_book
     assert captured["context"]["stats"] == expected_stats
     assert captured["context"]["orders"] == expected_orders
@@ -929,7 +929,7 @@ def test_pending_orders_report_success(
     response = views.pending_orders_report(request)
 
     assert response.status_code == 200
-    assert captured["template"] == "reports/pending_orders.html"
+    assert captured["template"] == "html/system_reports.html"
     assert captured["context"]["orders"] == expected_orders
     assert captured["context"]["count"] == 2
 

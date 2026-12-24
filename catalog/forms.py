@@ -29,7 +29,8 @@ class BookForm(forms.ModelForm):
             "selling_price",
             "stock_quantity",
             "threshold",
-            "publisher"
+            "publisher",
+            "authors"
         ]
         error_messages = {
             "isbn": {"unique": "A book with this ISBN already exists."},
@@ -75,17 +76,23 @@ class BookForm(forms.ModelForm):
 
     def save(self, commit=True):
         with transaction.atomic():
-            book = self.instance
-            if self.is_editing:
-                cols = [f for f in self.Meta.fields
-                        if f in self.fields and f != "isbn"]
-                book.save(update_fields=cols)
-            else:
-                book.save(force_insert=True)
-            BookAuthor.objects.filter(book=book).delete()
-            BookAuthor.objects.bulk_create(
-                [BookAuthor(book=book, author=a) for a in self.cleaned_data["authors"]])
-        return book
+            book = super().save(commit=False)
+
+            if commit:
+                if self.is_editing:
+                    cols = [
+                        f for f in self.Meta.fields
+                        if f in self.fields and f not in ("isbn", "authors")
+                    ]
+                    book.save(update_fields=cols)
+                else:
+                    book.save(force_insert=True)
+                BookAuthor.objects.filter(book=book).delete()
+                BookAuthor.objects.bulk_create([
+                    BookAuthor(book=book, author=a)
+                    for a in self.cleaned_data["authors"]
+                ])
+            return book
 
 
 class StockUpdateForm(forms.Form):
@@ -114,11 +121,30 @@ class PublisherForm(forms.ModelForm):
         if dup.exists():
             raise forms.ValidationError("A publisher with this name already exists.")
         return name
-
+    
     def clean_telephone_number(self):
         phone = self.cleaned_data["telephone_number"].strip()
-        if not re.fullmatch(r"\+?[\d\s\-()]{7,20}", phone):
-            raise forms.ValidationError("Enter a valid phone number (7 to 20 characters).")
+        digits = re.sub(r"\D", "", phone)
+
+        if digits.startswith("0020"):
+                digits = digits[4:]
+        elif digits.startswith("20"):
+            digits = digits[2:]
+
+        if digits.startswith("0"):
+            digits = digits[1:]
+
+        mobile_valid = re.fullmatch(r"1[0125]\d{8}", digits)
+
+        landline_valid = re.fullmatch(
+            r"(?:2\d{8}|3\d{7}|[456]\d{8}|[89]\d{8,9})",
+            digits
+        )
+
+        if not (mobile_valid or landline_valid):
+            raise forms.ValidationError(
+                "Enter a valid Egyptian mobile or landline number."
+            )
         return phone
 
 

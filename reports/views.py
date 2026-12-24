@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.db import DatabaseError
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 
 from catalog.permissions import admin_required
 
@@ -12,7 +12,7 @@ DB_ERROR = "Could not generate the report. Check that the sales tables exist."
 
 @admin_required
 def dashboard(request):
-    return render(request, "html/admin_dashboard.html")
+    return redirect("reports:sales")
 
 
 @admin_required

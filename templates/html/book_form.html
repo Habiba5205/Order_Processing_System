@@ -70,6 +70,16 @@
             <div class="authorInfo">
                 <h3>Author Information</h3>
 
+                <label for="{{ form.authors.id_for_label }}">Authors:</label>
+                {{ form.authors }}
+                {{ form.authors.errors }}
+
+                <a href="{% url 'catalog:add_author' %}"
+                    class="addBook"
+                    style="display: inline-block; text-decoration: none;">
+                    + Add New Author
+                </a>
+<!--
                 {% if mode == "edit" and book.authors.all %}
                     {% for author in book.authors.all %}
                         <div {% if forloop.first %}id="copied"{% endif %} class="author-entry">
@@ -85,6 +95,7 @@
                 {% endif %}
 
                 <button type="button" id="addAuthor">+ Add Author</button>
+-->            
             </div>
 
             <div>
