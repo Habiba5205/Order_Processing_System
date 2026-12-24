@@ -55,6 +55,7 @@ def profile(request):
         Book.objects
         .select_related('publisher')
         .prefetch_related('authors')
+        .filter(stock_quantity__gt=0)
         .order_by('title')
     )
     books = Book.objects.none()
@@ -63,6 +64,7 @@ def profile(request):
             Book.objects
             .select_related('publisher')
             .prefetch_related('authors')
+            .filter(stock_quantity__gt=0)
         )
         if search_choice == 'ISBNSearch':
             books = books.filter(
@@ -194,13 +196,17 @@ def change_password(request):
             for error in errors:
                 messages.error(request, error)
         return redirect('profile')
-    return redirect('profile')             
+    return redirect('profile')       
+
 @login_required
 def profile_details(request):
     if request.user.role == 'ADMIN':
         return redirect('catalog:admin_dashboard')
+    
+    password_form = PasswordChangeForm(request.user)
 
     return render(request, 'html/profile.html', {
         'user': request.user,
         'customer': request.user.customer,
+        'password_form': password_form,
     })

@@ -35,7 +35,6 @@
 
         <div class="checkout-heading">
             <h1>Checkout</h1>
-            <p>Complete your purchase securely.</p>
         </div>
 
         <section class="checkout-card">
@@ -43,7 +42,7 @@
             <h2>Payment Information</h2>
             <p class="checkout-subtitle">Enter your card details below.</p>
 
-            <form method="post" action="{% url 'checkout' %}">
+            <form method="post" action="{% url 'checkout' %}" autocomplete="off">
                 {% csrf_token %}
 
                 <div class="checkout-field">
@@ -54,6 +53,7 @@
                         name="card_number"
                         maxlength="19"
                         inputmode="numeric"
+                        autocomplete="off"
                         placeholder="Enter your card number"
                         required
                     >
@@ -79,6 +79,20 @@
         </section>
 
     </main>
+
+    <script>
+        window.addEventListener("pageshow", function (event) {
+            if (event.persisted) {
+                window.location.replace("{% url 'profile' %}");
+            }
+        });
+
+        document.querySelector("form").addEventListener("submit", function () {
+            const button = this.querySelector(".pay-btn");
+            button.disabled = true;
+            button.textContent = "Processing...";
+        });
+    </script>
 
 </body>
 </html>

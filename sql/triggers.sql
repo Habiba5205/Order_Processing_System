@@ -48,7 +48,7 @@ BEGIN
             VALUES (
                 NEW.ISBN,
                 NEW.publisher_id,
-                NEW.threshold,
+                20,
                 'Pending',
                 CURRENT_DATE
             );

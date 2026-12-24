@@ -28,7 +28,6 @@
 
         <div class="profile-heading">
             <h1>My Profile</h1>
-            <p>Manage your personal information</p>
         </div>
 
         {% if messages %}
@@ -40,7 +39,6 @@
         <section class="profile-card">
 
             <h2>Personal Information</h2>
-            <p class="profile-subtitle">Update your account details below.</p>
 
             <form method="POST" action="{% url 'update_profile' %}">
                 {% csrf_token %}
@@ -96,6 +94,48 @@
                 </div>
 
             </form>
+        </section>
+
+        <section class="profile-card">
+
+            <h2>Change Password</h2>
+
+            <form method="POST" action="{% url 'change_password' %}">
+                {% csrf_token %}
+
+                <div class="profile-form-grid">
+
+                    <div class="profile-field full-width">
+                        <label for="{{ password_form.old_password.id_for_label }}">
+                            Current Password
+                        </label>
+                        {{ password_form.old_password }}
+                    </div>
+
+                    <div class="profile-field full-width">
+                        <label for="{{ password_form.new_password1.id_for_label }}">
+                            New Password
+                        </label>
+                        {{ password_form.new_password1 }}
+                    </div>
+
+                    <div class="profile-field full-width">
+                        <label for="{{ password_form.new_password2.id_for_label }}">
+                            Confirm New Password
+                        </label>
+                        {{ password_form.new_password2 }}
+                    </div>
+
+                </div>
+
+                <div class="profile-actions">
+                    <button type="submit" class="profile-save-btn">
+                        Change Password
+                    </button>
+                </div>
+
+            </form>
+
         </section>
 
     </main>

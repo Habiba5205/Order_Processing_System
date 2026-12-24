@@ -25,6 +25,10 @@ def search_books(request):
         .prefetch_related("authors")
     )
 
+    # Hide out-of-stock books from customers only,admins can still see all books.
+    if not is_admin(request.user):
+        books = books.filter(stock_quantity__gt=0)
+
     if query:
         if search_choice == "ISBNSearch":
             books = books.filter(isbn__icontains=normalize_isbn(query))

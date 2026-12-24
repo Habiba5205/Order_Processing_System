@@ -22,7 +22,7 @@
                 <label for="{{ form.isbn.id_for_label }}">ISBN:</label>
                 {% if mode == "edit" %}
                     <input type="text" value="{{ book.isbn }}" readonly>
-                    {% if form.isbn %}{{ form.isbn.as_hidden }}{% endif %}
+                    {{ form.isbn.as_hidden }}
                 {% else %}
                     {{ form.isbn }}
                 {% endif %}
@@ -31,6 +31,11 @@
                 <label for="{{ form.title.id_for_label }}">Title:</label>
                 {{ form.title }}
                 {{ form.title.errors }}
+
+                <label for="{{ form.cover_url.id_for_label }}">Book Cover URL:</label>
+                {{ form.cover_url }}
+                {{ form.cover_url.errors }}
+                <small>Enter the URL of the book cover image.</small>
 
                 <label for="{{ form.category.id_for_label }}">Category:</label>
                 {{ form.category }}
@@ -75,27 +80,10 @@
                 {{ form.authors.errors }}
 
                 <a href="{% url 'catalog:add_author' %}"
-                    class="addBook"
-                    style="display: inline-block; text-decoration: none;">
+                   class="addBook"
+                   style="display: inline-block; text-decoration: none;">
                     + Add New Author
                 </a>
-<!--
-                {% if mode == "edit" and book.authors.all %}
-                    {% for author in book.authors.all %}
-                        <div {% if forloop.first %}id="copied"{% endif %} class="author-entry">
-                            <legend for="authorName{{ forloop.counter }}">Author {{ forloop.counter }}:</legend>
-                            <input type="text" id="authorName{{ forloop.counter }}" name="authors" value="{{ author.author_name }}" required><br>
-                        </div>
-                    {% endfor %}
-                {% else %}
-                    <div id="copied" class="author-entry">
-                        <legend for="authorName1">Author 1:</legend>
-                        <input type="text" id="authorName1" name="authors" required><br>
-                    </div>
-                {% endif %}
-
-                <button type="button" id="addAuthor">+ Add Author</button>
--->            
             </div>
 
             <div>
