@@ -1,0 +1,104 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | BooksGalore</title>
+    <link rel="stylesheet" href="{% static 'css/customerDashboard.css' %}">
+</head>
+<body>
+
+    
+    <header class="header">
+        <a href="{% url 'profile' %}">
+            <img src="{% static 'images/logo.png' %}" class="logo" alt="BooksGalore">
+        </a>
+
+        <div class="header-actions">
+            <a href="{% url 'profile' %}" class="orders-link">Home</a>
+            <a href="{% url 'view-cart' %}" class="orders-link">Shopping Cart</a>
+            <a href="{% url 'view-past-orders' %}" class="orders-link">My Orders</a>
+        </div>
+    </header>
+
+   
+    <main class="profile-page">
+
+        <div class="profile-heading">
+            <h1>My Profile</h1>
+            <p>Manage your personal information</p>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <p class="profile-message">{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+
+        <section class="profile-card">
+
+            <h2>Personal Information</h2>
+            <p class="profile-subtitle">Update your account details below.</p>
+
+            <form method="POST" action="{% url 'update_profile' %}">
+                {% csrf_token %}
+
+                <div class="profile-form-grid">
+
+                    <div class="profile-field">
+                        <label for="username">Username</label>
+                        <input id="username" type="text" name="username"
+                               value="{{ user.username }}" required>
+                    </div>
+
+                    <div class="profile-field">
+                        <label for="email">Email</label>
+                        <input id="email" type="email" name="email"
+                               value="{{ customer.email }}" required>
+                    </div>
+
+                    <div class="profile-field">
+                        <label for="first_name">First Name</label>
+                        <input id="first_name" type="text" name="first_name"
+                               value="{{ customer.first_name }}" required>
+                    </div>
+
+                    <div class="profile-field">
+                        <label for="last_name">Last Name</label>
+                        <input id="last_name" type="text" name="last_name"
+                               value="{{ customer.last_name }}" required>
+                    </div>
+
+                    <div class="profile-field">
+                        <label for="phone_number">Phone Number</label>
+                        <input id="phone_number" type="text" name="phone_number"
+                               value="{{ customer.phone_number }}" required>
+                    </div>
+
+                    <div class="profile-field full-width">
+                        <label for="shipping_address">Shipping Address</label>
+                        <textarea id="shipping_address" name="shipping_address"
+                                  required>{{ customer.shipping_address }}</textarea>
+                    </div>
+
+                </div>
+
+                <div class="profile-actions">
+                    <button type="submit" class="profile-save-btn">
+                        Save Changes
+                    </button>
+
+                    <a href="{% url 'profile' %}" class="profile-cancel-btn">
+                        Cancel
+                    </a>
+                </div>
+
+            </form>
+        </section>
+
+    </main>
+
+</body>
+</html>

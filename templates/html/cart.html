@@ -1,0 +1,98 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Shopping Cart</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{% static 'css/customerDashboard.css' %}">
+</head>
+<body>
+
+    {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+                <div class="message {{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <header class="header">
+        <a href="{% url 'profile' %}">
+            <img src="{% static 'images/logo.png' %}" class="logo" alt="BooksGalore">
+        </a>
+
+        <div class="header-actions">
+            <a href="{% url 'profile' %}" class="orders-link">Continue Shopping</a>
+            <a href="{% url 'view-past-orders' %}" class="orders-link">My Orders</a>
+        </div>
+    </header>
+
+    <main class="cart-page">
+        <div class="cart-heading">
+            <h1>My Shopping Cart</h1>
+            <p>Review your selected books before checkout.</p>
+        </div>
+
+        {% if cart_items %}
+            <div class="cart-list">
+                {% for item in cart_items %}
+                    <div class="cartItem cart-page-item">
+                        <div class="cart-item-details">
+                            <h3>{{ item.title }}</h3>
+                            <p>Category: {{ item.category }}</p>
+                            <p>Unit Price: ${{ item.unit_price }}</p>
+                            <p>Subtotal: ${{ item.line_total }}</p>
+                        </div>
+
+                        <div class="cart-item-actions">
+                            <p class="cart-quantity-label">Quantity</p>
+
+                            <div class="quantity">
+                                <form method="post" action="{% url 'decrease_quantity' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="ISBN" value="{{ item.isbn }}">
+                                    <button type="submit" class="minusBtn">-</button>
+                                </form>
+
+                                <span>{{ item.quantity }}</span>
+
+                                <form method="post" action="{% url 'increase_quantity' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="ISBN" value="{{ item.isbn }}">
+                                    <button type="submit" class="plusBtn">+</button>
+                                </form>
+                            </div>
+
+                            <form method="post" action="{% url 'remove_item' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="ISBN" value="{{ item.isbn }}">
+                                <button type="submit" class="remove-cart-btn">Remove</button>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <section class="cart-summary">
+                <h2>Order Summary</h2>
+                <p>Total Items: {{ cart_items|length }}</p>
+                <h3>Cart Total: ${{ total }}</h3>
+                <a href="{% url 'checkout-page' %}" class="checkout-link">
+                    Proceed to Checkout
+                </a>
+            </section>
+
+        {% else %}
+            <section class="empty-cart">
+                <h2>Your shopping cart is empty</h2>
+                <p>Looks like you haven't added any books yet.</p>
+                <a href="{% url 'profile' %}" class="checkout-link">Browse Books</a>
+            </section>
+        {% endif %}
+    </main>
+
+</body>
+</html>

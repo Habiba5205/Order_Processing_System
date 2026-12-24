@@ -5,6 +5,7 @@ from django.db import transaction
 from django.contrib.auth.forms import PasswordChangeForm
 from orders.models import Shopping_Cart
 from django.db import connection
+from django.contrib.auth.decorators import login_required
 from catalog.models import Book
 from catalog.forms import normalize_isbn
 from .forms import (
@@ -111,6 +112,7 @@ def profile(request):
         'total': total,
         'search_choice': search_choice,
         'query': query,
+        'search_performed': bool(query),
     })   
 
 def login_view(request):
@@ -193,3 +195,12 @@ def change_password(request):
                 messages.error(request, error)
         return redirect('profile')
     return redirect('profile')             
+@login_required
+def profile_details(request):
+    if request.user.role == 'ADMIN':
+        return redirect('catalog:admin_dashboard')
+
+    return render(request, 'html/profile.html', {
+        'user': request.user,
+        'customer': request.user.customer,
+    })

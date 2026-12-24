@@ -3,54 +3,118 @@
 <html lang="en">
 
 <head>
-    <title>{% block title %}Admin Dashboard - booksGalore{% endblock %}</title>
+    <title>{% block title %}Admin Dashboard - BooksGalore{% endblock %}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="{% static 'css/adminDashboard.css' %}">
 </head>
 
 <body>
-    <div class="sidebar">
-        <img class="logo" src="{% static 'images/logo.png' %}" alt="booksGalore Logo"><br>
-        <hr>
-        {% if user.is_authenticated %}
-            {% if user.role == "ADMIN" %}
-                <a href="{% url 'catalog:admin_dashboard' %}" class="nav-btn {% if request.resolver_match.url_name == 'catalog:admin_dashboard' %}active{% endif %}">Dashboard</a>
-                <a href="{% url 'catalog:add_book' %}" class="nav-btn {% if request.resolver_match.url_name == 'catalog:add_book' %}active{% endif %}">Add New Book</a>
-            {% endif %}
-            <a href="{% url 'catalog:search' %}" class="nav-btn {% if request.resolver_match.url_name == 'catalog:search' %}active{% endif %}">Search For Book</a>
-            {% if user.role == "ADMIN" %}
-                <a href="{% url 'catalog:publisher_list' %}" class="nav-btn {% if request.resolver_match.url_name == 'catalog:publisher_list' %}active{% endif %}">Publishers</a>
-                <a href="{% url 'catalog:publisher_orders' %}" class="nav-btn {% if request.resolver_match.url_name == 'catalog:publisher_orders' %}active{% endif %}">View Publisher Orders</a>
-                <a href="{% url 'reports:dashboard' %}" class="nav-btn {% if request.resolver_match.namespace == 'reports' and request.resolver_match.url_name == 'dashboard' %}active{% endif %}">System Reports</a>
-            {% endif %}
-        {% endif %}
-        <hr>
-        {% if user.is_authenticated and user.role == "ADMIN" %}
-            <button class="logoutBtn" id="logoutBtn" type="button">Logout<img src="{% static 'images/logout.png' %}" alt="Logout"></button>
-            <dialog id="modal" class="logoutModal">
-                <p>Are you sure you want to logout?</p>
-                <div class="modalBtn">
-                    <form method="post" action="{% url 'catalog:admin_logout' %}">
-                        {% csrf_token %}
-                        <button type="submit" id="yesBtn">Yes</button>
-                    </form>
-                    <button type="button" id="noBtn">No</button>
-                </div>
-            </dialog>
-        {% endif %}
-    </div>
 
-    <div class="content">
-        {% for m in messages %}
-            <div style="background-color: #77aa94; color: #fff; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px;">
-                {{ m }}
+    <aside class="sidebar">
+
+        <a href="{% url 'catalog:admin_dashboard' %}" class="sidebar-logo">
+            <img src="{% static 'images/logo.png' %}" alt="BooksGalore Logo">
+            <span class="sidebar-brand-text">booksGalore</span>
+        </a>
+
+        <div class="sidebar-divider"></div>
+
+        {% if user.is_authenticated and user.role == "ADMIN" %}
+
+            <p class="sidebar-label">MAIN MENU</p>
+
+            <nav class="sidebar-nav">
+                <a href="{% url 'catalog:admin_dashboard' %}"
+                   class="nav-btn {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+                    <span class="nav-icon">⌂</span>
+                    <span>Dashboard</span>
+                </a>
+
+                <a href="{% url 'catalog:add_book' %}"
+                   class="nav-btn {% if request.resolver_match.url_name == 'add_book' %}active{% endif %}">
+                    <span class="nav-icon">＋</span>
+                    <span>Add New Book</span>
+                </a>
+
+                <a href="{% url 'catalog:search' %}"
+                   class="nav-btn {% if request.resolver_match.url_name == 'search' %}active{% endif %}">
+                    <span class="nav-icon">⌕</span>
+                    <span>Search For Book</span>
+                </a>
+            </nav>
+
+            <p class="sidebar-label">MANAGEMENT</p>
+
+            <nav class="sidebar-nav">
+                <a href="{% url 'catalog:publisher_list' %}"
+                   class="nav-btn {% if request.resolver_match.url_name == 'publisher_list' %}active{% endif %}">
+                    <span class="nav-icon">▤</span>
+                    <span>Publishers</span>
+                </a>
+
+                <a href="{% url 'catalog:publisher_orders' %}"
+                   class="nav-btn {% if request.resolver_match.url_name == 'publisher_orders' %}active{% endif %}">
+                    <span class="nav-icon">▣</span>
+                    <span>Publisher Orders</span>
+                </a>
+
+                <a href="{% url 'reports:dashboard' %}"
+                   class="nav-btn {% if request.resolver_match.namespace == 'reports' and request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                    <span class="nav-icon">▥</span>
+                    <span>System Reports</span>
+                </a>
+            </nav>
+
+        {% endif %}
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-divider"></div>
+
+            {% if user.is_authenticated and user.role == "ADMIN" %}
+                <button class="logoutBtn" id="logoutBtn" type="button">
+                    <span>
+                        <span class="nav-icon">↪</span>
+                        Logout
+                    </span>
+                    <img src="{% static 'images/logout.png' %}" alt="">
+                </button>
+            {% endif %}
+        </div>
+
+    </aside>
+
+    {% if user.is_authenticated and user.role == "ADMIN" %}
+        <dialog id="modal" class="logoutModal">
+            <p>Are you sure you want to logout?</p>
+
+            <div class="modalBtn">
+                <form method="post" action="{% url 'catalog:admin_logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" id="yesBtn">Yes, Logout</button>
+                </form>
+
+                <button type="button" id="noBtn">Cancel</button>
             </div>
-        {% endfor %}
+        </dialog>
+    {% endif %}
+
+    <main class="content">
+
+        {% if messages %}
+            <div class="messages">
+                {% for m in messages %}
+                    <div class="message {{ m.tags }}">
+                        {{ m }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
 
         {% block content %}{% endblock %}
-    </div>
+
+    </main>
 
     <script src="{% static 'js/adminDashboard.js' %}"></script>
-</body>
 
+</body>
 </html>

@@ -1,0 +1,84 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Checkout</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{% static 'css/customerDashboard.css' %}">
+</head>
+<body>
+
+    <header class="header">
+        <a href="{% url 'profile' %}">
+            <img src="{% static 'images/logo.png' %}" class="logo" alt="BooksGalore">
+        </a>
+
+        <div class="header-actions">
+            <a href="{% url 'profile' %}" class="orders-link">Continue Shopping</a>
+            <a href="{% url 'view-cart' %}" class="orders-link">Shopping Cart</a>
+            <a href="{% url 'view-past-orders' %}" class="orders-link">My Orders</a>
+        </div>
+    </header>
+
+    {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+                <div class="message {{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <main class="checkout-page">
+
+        <div class="checkout-heading">
+            <h1>Checkout</h1>
+            <p>Complete your purchase securely.</p>
+        </div>
+
+        <section class="checkout-card">
+
+            <h2>Payment Information</h2>
+            <p class="checkout-subtitle">Enter your card details below.</p>
+
+            <form method="post" action="{% url 'checkout' %}">
+                {% csrf_token %}
+
+                <div class="checkout-field">
+                    <label for="card_number">Card Number</label>
+                    <input
+                        type="text"
+                        id="card_number"
+                        name="card_number"
+                        maxlength="19"
+                        inputmode="numeric"
+                        placeholder="Enter your card number"
+                        required
+                    >
+                </div>
+
+                <div class="checkout-field">
+                    <label for="expiry_date">Expiry Date</label>
+                    <input
+                        type="month"
+                        id="expiry_date"
+                        name="expiry_date"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="pay-btn">Pay Now</button>
+            </form>
+
+            <a href="{% url 'view-cart' %}" class="back-cart-link">
+                Back to Shopping Cart
+            </a>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

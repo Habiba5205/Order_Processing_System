@@ -19,8 +19,9 @@
         </div>
     {% endif %}
     <div class="header">
-        <div>
+        <div class="header-brand">
             <img class="logo" src="{% static 'images/logo.png' %}" alt="Logo image">
+            <span class="header-brand-text">booksGalore</span>
         </div>
         <hr>
         <form method="get" action="" style="display: flex; align-items: center; gap: 6px; margin: 0;">
@@ -38,13 +39,13 @@
         </form>
         <hr>
         <div class="header-actions">
-            <button type="button" class="nav-btn" data-target="userPanel" title="Profile">
-                <img src="{% static 'images/user.png' %}" class="option user" alt="Profile">
-            </button>
+            <a href="{% url 'profile-details' %}" class="nav-btn">
+            <img src="{% static 'images/user.png' %}" class="option user" alt="Profile">
+            </a>
 
-            <button type="button" class="nav-btn" data-target="cartPanel" title="Shopping Cart">
-                <img src="{% static 'images/shoppingcart.png' %}" class="option shoppingcart" alt="Cart">
-            </button>
+            <a href="{% url 'view-cart' %}" class="nav-btn">
+            <img src="{% static 'images/shoppingcart.png' %}" class="option shoppingcart" alt="Cart">
+            </a>
 
             <a href="{% url 'view-past-orders' %}" class="orders-link">
                 My Orders
@@ -69,8 +70,9 @@
         <div class="mainbar">
             <h2>Welcome to booksGalore</h2>
 
-            <legend for="searchResult">Search for books</legend>
-            <div class="bookSearch" id="searchResult">
+            {% if search_performed %}
+                <legend>Search Results</legend>
+                <div class="bookSearch" id="searchResult">
                 {% if books %}
                     {% for book in books %}
                         <dialog id="searchModal-{{ book.isbn }}" class="modal" closedby="any">
@@ -98,6 +100,16 @@
                         </dialog>
 
                         <div class="bookContainer">
+                            <div class="book-cover">
+                                {% if book.cover_url %}
+                                    <img src="{{ book.cover_url }}" alt="{{ book.title }} cover">
+                                {% else %}
+                                <div class="no-cover">
+                                        <span>No Cover Available</span>
+                                </div>
+                                {% endif %}
+                        </div>
+
                             <p>{{ book.title }}</p>
                             <p>Category: {{ book.category }}</p>
                             <p>Price: ${{ book.selling_price }}</p>
@@ -107,52 +119,99 @@
                             </button>
                         </div>
                     {% endfor %}
-                {% else %}
-                    <p>No books available for preview</p>
-                {% endif %}
-            </div>
+                    {% else %}
+                        <p>No books found matching your search.</p>
+                    {% endif %}
+                    </div>
+                    {% endif %}
 
-            <legend for="browseBooks">Browse our books</legend>
-            <div class="bookSearch" id="browseBooks">
+            <section class="browse-section" id="browseBooks">
+
+                <div class="section-heading">
+                    <h2>Explore Our Collection</h2>
+                 
+                </div>
+
                 {% if items %}
-                    {% for item in items %}
-                        <dialog id="browseModal-{{ item.isbn }}" class="modal" closedby="any">
-                            <h3>{{ item.title }}</h3>
-                            <hr>
-                            <p><strong>ISBN:</strong> {{ item.isbn }}</p>
-                            <p><strong>Category:</strong> {{ item.category }}</p>
-                            <p><strong>Price:</strong> ${{ item.selling_price }}</p>
-                            <p><strong>Authors:</strong>
-                                {% for author in item.authors.all %}
-                                    {{ author.author_name }}{% if not forloop.last %}, {% endif %}
-                                {% empty %}
-                                    —
-                                {% endfor %}
-                            </p>
-                            <p><strong>Published By:</strong> {{ item.publisher.publisher_name }}</p>
-                            <p><strong>Publication Year:</strong> {{ item.publication_year }}</p>
-                            <hr>
-                            <form method="post" action="{% url 'add_to_cart' %}">
-                                {% csrf_token %}
-                                <input type="hidden" name="ISBN" value="{{ item.isbn }}">
-                                <input type="hidden" name="quantity" value="1">
-                                <button type="submit" class="viewDetails">Add to Cart</button>
-                            </form>
-                        </dialog>
+                    <div class="browse-books-grid">
 
-                        <div class="bookContainer">
-                            <p>Book Title: {{ item.title }}</p>
-                            <p>Category: {{ item.category }}</p>
-                            <p>Price: ${{ item.selling_price }}</p>
-                            <button type="button" class="openDetailsBtn" data-modal-id="browseModal-{{ item.isbn }}">
-                                View Details
-                            </button>
-                        </div>
-                    {% endfor %}
+                        {% for item in items %}
+
+                            <dialog id="browseModal-{{ item.isbn }}" class="modal" closedby="any">
+                                <h3>{{ item.title }}</h3>
+                                <hr>
+                                <p><strong>ISBN:</strong> {{ item.isbn }}</p>
+                                <p><strong>Category:</strong> {{ item.category }}</p>
+                                <p><strong>Price:</strong> ${{ item.selling_price }}</p>
+
+                                <p><strong>Authors:</strong>
+                                    {% for author in item.authors.all %}
+                                        {{ author.author_name }}{% if not forloop.last %}, {% endif %}
+                                    {% empty %}
+                                        —
+                                    {% endfor %}
+                                </p>
+
+                                <p><strong>Published By:</strong> {{ item.publisher.publisher_name }}</p>
+                                <p><strong>Publication Year:</strong> {{ item.publication_year }}</p>
+
+                                <hr>
+
+                                <form method="post" action="{% url 'add_to_cart' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="ISBN" value="{{ item.isbn }}">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <button type="submit" class="viewDetails">Add to Cart</button>
+                                </form>
+                            </dialog>
+
+                            <div class="browse-book-card">
+
+                                <div class="book-cover">
+                                    {% if item.cover_url %}
+                                        <img src="{{ item.cover_url }}" alt="{{ item.title }} cover">
+                                    {% else %}
+                                        <div class="no-cover">
+                                            <span>No Cover Available</span>
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <div class="book-card-info">
+                                    <h3>{{ item.title }}</h3>
+
+                                    <p class="book-category">{{ item.category }}</p>
+
+                                    <p class="book-authors">
+                                        {% for author in item.authors.all %}
+                                            {{ author.author_name }}{% if not forloop.last %}, {% endif %}
+                                        {% empty %}
+                                            Unknown Author
+                                        {% endfor %}
+                                    </p>
+
+                                    <p class="book-price">${{ item.selling_price }}</p>
+
+                                    <button
+                                        type="button"
+                                        class="openDetailsBtn"
+                                        data-modal-id="browseModal-{{ item.isbn }}">
+                                        View Details
+                                    </button>
+                                </div>
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
                 {% else %}
-                    <p>No books currently available. Check back soon!</p>
+                    <p class="empty-books">No books currently available. Check back soon!</p>
                 {% endif %}
-            </div>
+
+            </section>
+
 
             <legend for="aboutUs">About us</legend>
             <div class="aboutUs" id="aboutUs">

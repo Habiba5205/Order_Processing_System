@@ -177,8 +177,12 @@
 
         <h2>Publisher Orders for a Specific Book</h2>
 
-        <form method="get" action="{% url 'reports:book_orders' %}" class="searchBar">
-            {{ form.as_p }}
+        <form method="get" action="{% url 'reports:book_orders' %}" class="report-search-form">
+
+            <div class="report-field">
+                {{ form.as_p }}
+            </div>
+
             <button type="submit" id="searchBtn">Generate Report</button>
         </form>
 

@@ -86,42 +86,9 @@ def add_to_cart(request):
 
 
 @customer_required
+
+@customer_required
 def view_cart(request):
-    # Load the same book data used by the customer dashboard
-    from catalog.models import Book
-
-    search_choice = request.GET.get('searchChoice', 'titleSearch')
-    query = request.GET.get('q', '').strip()
-
-    items = (
-        Book.objects
-        .select_related('publisher')
-        .prefetch_related('authors')
-        .order_by('title')
-    )
-
-    books = Book.objects.none()
-
-    if query:
-        books = Book.objects.select_related(
-            'publisher'
-        ).prefetch_related('authors')
-
-        if search_choice == 'ISBNSearch':
-            from catalog.forms import normalize_isbn
-            books = books.filter(isbn__icontains=normalize_isbn(query))
-        elif search_choice == 'titleSearch':
-            books = books.filter(title__icontains=query)
-        elif search_choice == 'categorySearch':
-            books = books.filter(category__icontains=query)
-        elif search_choice == 'authorSearch':
-            books = books.filter(authors__author_name__icontains=query)
-        elif search_choice == 'publisherSearch':
-            books = books.filter(publisher__publisher_name__icontains=query)
-
-        books = books.distinct().order_by('title')
-
-    # Load cart items
     with connection.cursor() as cursor:
         cursor.execute(
             """
@@ -143,16 +110,7 @@ def view_cart(request):
 
     total = sum(item['line_total'] for item in cart_items)
 
-    return render(request, "html/customerDashboard.html", {
-        "user": request.user,
-        "books": books,
-        "items": items,
-        "cart_items": cart_items,
-        "total": total,
-        "search_choice": search_choice,
-        "query": query,
-        "open_cart": True,
-    })
+    return render(request, "html/cart.html", { "cart_items": cart_items,"total": total,})
 
 
 @customer_required
@@ -262,17 +220,22 @@ def validate_expiry_date(expiry_date):
     return year <= today.year + 20
 
 
-
+@customer_required
+@require_GET
+def checkout_page(request):
+    response = render(request, "html/checkout.html")
+    response["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response["Pragma"] = "no-cache"
+    response["Expires"] = "0"
+    return response
 @customer_required
 @require_POST
 def checkout(request):
     user_id = request.user.pk
     card_number = request.POST.get("card_number", "").strip()
     expiry_date = request.POST.get("expiry_date", "").strip()
-
     # Normalize spaces and hyphens in the card number
     card_number = card_number.replace(" ", "").replace("-", "")
-
     # Validate required fields
     if not card_number or not expiry_date:
         messages.error(
@@ -303,8 +266,7 @@ def checkout(request):
     try:
         with transaction.atomic():
             with connection.cursor() as cursor:
-
-                #Retrieve cart items and lock their rows
+                #Retrieve cart items 
                 cursor.execute(
                     """
                     SELECT s.ISBN, s.Items_no,
@@ -316,16 +278,12 @@ def checkout(request):
                     """,
                     [user_id]
                 )
-
                 rows = cursor.fetchall()
-
                 if not rows:
                     messages.error(request, "Your cart is empty.")
                     return redirect("view-cart")
-
                 # Group items by ISBN
                 lines = {}
-
                 for isbn, qty, price, stock in rows:
                     line = lines.setdefault(
                         isbn,
@@ -336,27 +294,23 @@ def checkout(request):
                         }
                     )
                     line["qty"] += qty
-
                 # Check available stock
                 short = [
                     isbn
                     for isbn, line in lines.items()
                     if line["qty"] > line["stock"]
                 ]
-
                 if short:
                     messages.error(
                         request,
                         "Not enough stock for: " + ", ".join(short)
                     )
                     return redirect("view-cart")
-
                 # Calculate total price
                 total = sum(
                     line["qty"] * line["price"]
                     for line in lines.values()
                 )
-
                 #Create a pending payment record
                 cursor.execute(
                     """
@@ -365,9 +319,7 @@ def checkout(request):
                     """,
                     ["PENDING"]
                 )
-
                 payment_id = cursor.lastrowid
-
                 #Simulate the payment result
                 if card_number == DEMO_DECLINED_CARD:
 
@@ -381,10 +333,8 @@ def checkout(request):
                     )
 
                     payment_failed = True
-
                 else:
                     payment_failed = False
-
                     #Create the sales order after successful payment
                     cursor.execute(
                         """
@@ -394,9 +344,7 @@ def checkout(request):
                         """,
                         [user_id, total]
                     )
-
                     order_id = cursor.lastrowid
-
                     # Insert order details
                     # The existing database trigger deducts stock
                     for isbn, line in lines.items():
@@ -413,7 +361,6 @@ def checkout(request):
                                 line["price"]
                             ]
                         )
-
                     # Confirm and link the payment to the order
                     cursor.execute(
                         """
@@ -433,9 +380,6 @@ def checkout(request):
                         """,
                         [user_id]
                     )
-
-        # The transaction has now committed successfully
-
     except DatabaseError as exc:
         logger.exception("Checkout failed for user %s", user_id)
 
@@ -465,8 +409,7 @@ def checkout(request):
         f"Payment confirmed! Order #{order_id} placed successfully."
     )
 
-    return redirect("view-cart")
-
+    return redirect("view-past-orders")
 
 @customer_required
 @require_GET

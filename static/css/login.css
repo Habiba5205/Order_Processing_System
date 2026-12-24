@@ -10,7 +10,7 @@
     }
     to{
         opacity: 1;
-        transfrom: translateY(0) scale(1);
+        transform: translateY(0) scale(1);
     }
 }
 
@@ -119,4 +119,44 @@ form p{
     align-items: center;
     gap: 5px;
 }
+.messages {
+    width: 100%;
+    margin: 5px 0 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
 
+.message {
+    width: 100%;
+    padding: 9px;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.message.success {
+    background-color: #dcefe3;
+    color: #245b3d;
+    border: 1px solid #a5cfb3;
+}
+
+.message.error {
+    background-color: #f8dddd;
+    color: #8b3030;
+    border: 1px solid #e5aaaa;
+}
+
+.message.warning {
+    background-color: #fff0cc;
+    color: #76551c;
+    border: 1px solid #e8d19a;
+}
+
+.message.info {
+    background-color: #dcecf0;
+    color: #285966;
+    border: 1px solid #a8cbd3;
+}

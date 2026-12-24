@@ -139,4 +139,12 @@ document.addEventListener("DOMContentLoaded", () => {
     if (noBtn && logoutModal) {
         noBtn.addEventListener("click", () => logoutModal.close());
     }
+        // Close checkout modal when returning to this page
+    window.addEventListener("pageshow", () => {
+        const checkoutModal = document.getElementById("checkoutModal");
+
+        if (checkoutModal && checkoutModal.open) {
+            checkoutModal.close();
+        }
+    });
 });

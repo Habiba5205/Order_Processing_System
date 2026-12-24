@@ -1,58 +1,131 @@
+
 {% extends "html/base.html" %}
 
-{% block title %}Admin Dashboard - booksGalore{% endblock %}
+{% block title %}Admin Dashboard - BooksGalore{% endblock %}
 
 {% block content %}
-<h1>Welcome, Admin!</h1>
 
-<a href="{% url 'catalog:search' %}" class="addBook"
-   style="display: inline-block; text-decoration: none;">
-    View All Books
-</a>
+<div class="admin-dashboard">
 
-<div class="panel">
-    <h2>Overview</h2>
-    <hr>
-    <div style="display: flex; gap: 20px; flex-wrap: wrap; margin: 16px 0 24px 0;">
-        <div style="background-color: #77aa94; color: white; padding: 16px 24px; border-radius: 10px;">
-            <h3 style="margin: 0;">Total Books: {{ book_count }}</h3>
+    <section class="admin-welcome">
+        <div>
+            <p class="dashboard-label">ADMINISTRATION</p>
+            <h1>Welcome, Admin!</h1>
+
         </div>
-        <div style="background-color: #77aa94; color: white; padding: 16px 24px; border-radius: 10px;">
-            <h3 style="margin: 0;">Pending Orders: {{ pending_orders }}</h3>
-        </div>
-    </div>
 
-    <h2>Low Stock Books</h2>
-    <hr>
-    {% if low_stock_books %}
-        <table class="resultsTable">
-            <thead>
-                <tr>
-                    <th>ISBN</th>
-                    <th>Title</th>
-                    <th>Publisher</th>
-                    <th>Stock Quantity</th>
-                    <th>Threshold</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for b in low_stock_books %}
-                <tr>
-                    <td>{{ b.isbn }}</td>
-                    <td>{{ b.title }}</td>
-                    <td>{{ b.publisher.publisher_name }}</td>
-                    <td>{{ b.stock_quantity }}</td>
-                    <td>{{ b.threshold }}</td>
-                    <td>
-                        <a href="{% url 'catalog:update_stock' b.isbn %}" class="editBookBtn">Update Stock</a>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    {% else %}
-        <p>No low-stock books at the moment.</p>
-    {% endif %}
+        <a href="{% url 'catalog:search' %}" class="addBook">
+            View All Books
+        </a>
+    </section>
+
+    <!-- Overview Statistics -->
+    <section class="admin-overview">
+        <div class="section-heading">
+            <div>
+                <h2>Store Overview</h2>
+                <p>A quick summary of your bookstore.</p>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+
+            <div class="stat-card">
+                <div class="stat-icon">📚</div>
+                <div>
+                    <p>Total Books</p>
+                    <h3>{{ book_count }}</h3>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">📦</div>
+                <div>
+                    <p>Pending Orders</p>
+                    <h3>{{ pending_orders }}</h3>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">⚠️</div>
+                <div>
+                    <p>Low Stock Books</p>
+                    <h3>{{ low_stock_books|length }}</h3>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Inventory Alerts -->
+    <section class="admin-section">
+
+        <div class="section-heading">
+            <div>
+                <h2>Inventory Alerts</h2>
+                <p>Books that need restocking or inventory attention.</p>
+            </div>
+        </div>
+
+        {% if low_stock_books %}
+
+            <div class="table-container">
+                <table class="resultsTable">
+                    <thead>
+                        <tr>
+                            <th>ISBN</th>
+                            <th>Book Title</th>
+                            <th>Publisher</th>
+                            <th>Available Stock</th>
+                            <th>Stock Threshold</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for b in low_stock_books %}
+                        <tr>
+                            <td>{{ b.isbn }}</td>
+                            <td class="book-title-cell">{{ b.title }}</td>
+                            <td>{{ b.publisher.publisher_name }}</td>
+                            <td>{{ b.stock_quantity }}</td>
+                            <td>{{ b.threshold }}</td>
+                            <td>
+                                {% if b.stock_quantity == 0 %}
+                                    <span class="stock-status out-of-stock">
+                                        Out of Stock
+                                    </span>
+                                {% else %}
+                                    <span class="stock-status low-stock">
+                                        Low Stock
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'catalog:update_stock' b.isbn %}"
+                                   class="editBookBtn">
+                                    Update Stock
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        {% else %}
+
+            <div class="empty-inventory">
+                <div class="empty-icon">✓</div>
+                <h3>Inventory Looks Good!</h3>
+                <p>There are currently no books requiring restocking.</p>
+            </div>
+
+        {% endif %}
+
+    </section>
+
 </div>
+
 {% endblock %}
