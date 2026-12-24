@@ -37,6 +37,16 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
+    const cartPanel = document.getElementById("cartPanel");
+
+    if (cartPanel && cartPanel.dataset.openCart === "true") {
+        navBtns.forEach((btn) => {
+            if (btn.dataset.target === "cartPanel") {
+                btn.click();
+            }
+        });
+    }
+
     // View details modals
     document.addEventListener("click", (e) => {
         const detailsBtn = e.target.closest(".openDetailsBtn");

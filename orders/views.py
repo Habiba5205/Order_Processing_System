@@ -84,27 +84,75 @@ def add_to_cart(request):
     return redirect("view-cart")
 
 
+
 @customer_required
 def view_cart(request):
+    # Load the same book data used by the customer dashboard
+    from catalog.models import Book
+
+    search_choice = request.GET.get('searchChoice', 'titleSearch')
+    query = request.GET.get('q', '').strip()
+
+    items = (
+        Book.objects
+        .select_related('publisher')
+        .prefetch_related('authors')
+        .order_by('title')
+    )
+
+    books = Book.objects.none()
+
+    if query:
+        books = Book.objects.select_related(
+            'publisher'
+        ).prefetch_related('authors')
+
+        if search_choice == 'ISBNSearch':
+            from catalog.forms import normalize_isbn
+            books = books.filter(isbn__icontains=normalize_isbn(query))
+        elif search_choice == 'titleSearch':
+            books = books.filter(title__icontains=query)
+        elif search_choice == 'categorySearch':
+            books = books.filter(category__icontains=query)
+        elif search_choice == 'authorSearch':
+            books = books.filter(authors__author_name__icontains=query)
+        elif search_choice == 'publisherSearch':
+            books = books.filter(publisher__publisher_name__icontains=query)
+
+        books = books.distinct().order_by('title')
+
+    # Load cart items
     with connection.cursor() as cursor:
         cursor.execute(
             """
-            SELECT s.ISBN                       AS isbn,
-                   b.title                      AS title,
-                   b.category                    AS category,
-                   s.Items_no                   AS quantity,
-                   b.selling_price              AS unit_price,
+            SELECT s.ISBN AS isbn,
+                   b.title AS title,
+                   b.category AS category,
+                   s.Items_no AS quantity,
+                   b.selling_price AS unit_price,
                    s.Items_no * b.selling_price AS line_total,
-                   b.stock_quantity             AS stock
+                   b.stock_quantity AS stock
             FROM Shopping_Cart s
             JOIN book b ON b.ISBN = s.ISBN
             WHERE s.user_id = %s
             ORDER BY b.title
-            """, [request.user.pk])
+            """,
+            [request.user.pk]
+        )
         cart_items = _dict_rows(cursor)
-    total = sum(item["line_total"] for item in cart_items)
-    return render(request, "orders/cart.html",
-                  {"cart_items": cart_items, "total": total})
+
+    total = sum(item['line_total'] for item in cart_items)
+
+    return render(request, "html/customerDashboard.html", {
+        "user": request.user,
+        "books": books,
+        "items": items,
+        "cart_items": cart_items,
+        "total": total,
+        "search_choice": search_choice,
+        "query": query,
+        "open_cart": True,
+    })
 
 
 @customer_required
@@ -473,6 +521,6 @@ def view_past_orders(request):
 
     return render(
         request,
-        "orders/details.html",
+        "html/details.html",
         {"orders": list(orders.values())}
     )

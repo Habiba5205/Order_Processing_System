@@ -37,15 +37,20 @@
             </button>
         </form>
         <hr>
-        <div>
-            <button type="button" class="nav-btn" data-target="userPanel">
+        <div class="header-actions">
+            <button type="button" class="nav-btn" data-target="userPanel" title="Profile">
                 <img src="{% static 'images/user.png' %}" class="option user" alt="Profile">
             </button>
-            <button type="button" class="nav-btn" data-target="cartPanel">
+
+            <button type="button" class="nav-btn" data-target="cartPanel" title="Shopping Cart">
                 <img src="{% static 'images/shoppingcart.png' %}" class="option shoppingcart" alt="Cart">
             </button>
-            <button type="button" id="logoutBtn">
-                <img src="{% static 'images/exit.png' %}" class="option exit" alt="Exit image">
+
+            <a href="{% url 'view-past-orders' %}" class="orders-link">
+                My Orders
+            </a>
+            <button type="button" id="logoutBtn" title="Logout">
+                <img src="{% static 'images/exit.png' %}" class="option exit" alt="Logout">
             </button>
             <dialog id="logoutModal" class="modal logoutModal">
                 <p>Are you sure you want to logout?</p>
@@ -215,7 +220,7 @@
                
             </div>
 
-            <div id="cartPanel" class="hidden">
+            <div id="cartPanel" class="hidden" data-open-cart="{{ open_cart|yesno:'true,false' }}">
                 <h3>Shopping Cart</h3>
                 <hr>
                 {% if cart_items %}
