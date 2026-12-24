@@ -152,10 +152,19 @@ def update_profile(request):
             request.POST,
             instance=request.user.customer
         )
+        print("POST DATA:", request.POST)
+        print("USERNAME VALID:", username_form.is_valid())
+        print("USERNAME ERRORS:", username_form.errors)
+        print("PROFILE VALID:", profile_form.is_valid())
+        print("PROFILE ERRORS:", profile_form.errors)
         if username_form.is_valid() and profile_form.is_valid():
             with transaction.atomic():
-                username_form.save()
+                updated_user = username_form.save()
                 profile_form.save()
+
+            updated_user.refresh_from_db()
+            print("USERNAME AFTER SAVE:", updated_user.username)
+
             messages.success(request, 'Personal information updated successfully!')
             return redirect('profile')
         messages.error(request, 'Please correct the invalid information.')
