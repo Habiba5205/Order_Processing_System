@@ -175,12 +175,14 @@ def add_author(request):
     form = AuthorForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         try:
-            form.save()
+            author = form.save()
         except DatabaseError:
             messages.error(request, "The database rejected this author.")
         else:
             messages.success(request, "Author added.")
-            return redirect("catalog:add_book")
+            return redirect(
+                f"{reverse('catalog:add_book')}?resume=1&author_id={author.pk}"
+            )
     return render(request, "html/author_form.html", {"form": form})
 
 

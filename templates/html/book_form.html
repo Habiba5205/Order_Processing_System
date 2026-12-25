@@ -10,6 +10,7 @@
     <hr>
 
     <form method="post"
+          id="bookForm"
           class="addBookForm"
           action="{% if mode == 'edit' %}{% url 'catalog:edit_book' book.isbn %}{% else %}{% url 'catalog:add_book' %}{% endif %}">
         {% csrf_token %}
@@ -80,6 +81,7 @@
                 {{ form.authors.errors }}
 
                 <a href="{% url 'catalog:add_author' %}"
+                   id="addAuthorLink"
                    class="addBook"
                    style="display: inline-block; text-decoration: none;">
                     + Add New Author
@@ -94,4 +96,91 @@
         </div>
     </form>
 </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("bookForm");
+    const addAuthorLink = document.getElementById("addAuthorLink");
+
+    if (!form || !addAuthorLink) return;
+
+    const storageKey = "pendingBookForm";
+
+    // Save all book information before opening Add Author.
+    addAuthorLink.addEventListener("click", function () {
+        const formData = {};
+
+        for (const field of form.elements) {
+            if (!field.name || field.name === "csrfmiddlewaretoken") {
+                continue;
+            }
+
+            if (field.type === "submit" || field.type === "button") {
+                continue;
+            }
+
+            if (field.type === "checkbox" || field.type === "radio") {
+                formData[field.name] = field.checked;
+            } else if (field.multiple) {
+                formData[field.name] = Array.from(field.selectedOptions)
+                    .map(option => option.value);
+            } else {
+                formData[field.name] = field.value;
+            }
+        }
+
+        sessionStorage.setItem(storageKey, JSON.stringify(formData));
+    });
+
+    // Restore the saved information when returning from Add Author.
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get("resume") === "1") {
+        const savedData = sessionStorage.getItem(storageKey);
+
+        if (savedData) {
+            const formData = JSON.parse(savedData);
+
+            for (const field of form.elements) {
+                if (!field.name || !(field.name in formData)) {
+                    continue;
+                }
+
+                if (field.type === "checkbox" || field.type === "radio") {
+                    field.checked = formData[field.name];
+                } else if (field.multiple) {
+                    const selectedValues = formData[field.name];
+
+                    Array.from(field.options).forEach(option => {
+                        option.selected = selectedValues.includes(option.value);
+                    });
+                } else {
+                    field.value = formData[field.name];
+                }
+            }
+        }
+
+        // Automatically select the newly created author.
+        const newAuthorId = params.get("author_id");
+        const authorsField = form.querySelector('[name="authors"]');
+
+        if (newAuthorId && authorsField) {
+            const newOption = Array.from(authorsField.options)
+                .find(option => option.value === newAuthorId);
+
+            if (newOption) {
+                newOption.selected = true;
+            }
+        }
+
+        //sessionStorage.removeItem(storageKey);
+    }
+
+    // Keep saved data until restoration is confirmed.
+    form.addEventListener("submit", function () {
+        console.log("Book form submitted");
+    });
+});
+</script>
+
 {% endblock %}

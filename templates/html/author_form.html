@@ -19,7 +19,10 @@
 
         <div style="margin-top: 14px;">
             <button type="submit" class="saveEditBtn">Add Author</button>
-            <a href="{% url 'catalog:add_book' %}" class="cancelEditBtn">Back to Add Book</a>
+            <a href="{% url 'catalog:add_book' %}?resume=1"
+              class="cancelEditBtn">
+                Back to Add Book
+            </a>
         </div>
     </form>
 </div>
