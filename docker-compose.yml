@@ -1,0 +1,35 @@
+services:
+  db:
+    image: mariadb:10.4.32
+    container_name: bookstore_db
+    restart: unless-stopped
+    env_file:
+      - docker.env
+    ports:
+      - "3307:3306"
+    volumes:
+      - bookstore_data:/var/lib/mysql
+      - ./sql/bookstore.sql:/docker-entrypoint-initdb.d/01-bookstore.sql:ro
+      - ./sql/triggers.sql:/docker-entrypoint-initdb.d/02-triggers.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  web:
+    build: .
+    container_name: bookstore_web
+    restart: unless-stopped
+    env_file:
+      - docker.env
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    command: python manage.py runserver 0.0.0.0:8000
+
+volumes:
+  bookstore_data:

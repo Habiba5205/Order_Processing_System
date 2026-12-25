@@ -115,7 +115,7 @@ CREATE TABLE Publisher_orders (
     order_status VARCHAR(20) NOT NULL,
     order_date DATETIME DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT check_quantity CHECK (quantity > 0),
-    CONSTRAINT check_status CHECK (order_status IN ('PENDING', 'CONFIRMED')),
+    CONSTRAINT check_status CHECK (order_status IN ('Pending', 'Confirmed')),
     CONSTRAINT fk_publisher
         FOREIGN KEY (Publisher_id) REFERENCES Publisher(Publisher_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,

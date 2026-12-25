@@ -9,3 +9,4 @@ pytest.ini
 venv312/
 accounts/tests.py
 catalog/tests.py
+docker.env

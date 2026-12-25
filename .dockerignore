@@ -1,0 +1,11 @@
+venv/
+.venv/
+.git/
+.github/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+.coverage
+.env
+docker.env
+Documents/

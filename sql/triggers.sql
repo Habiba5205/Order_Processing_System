@@ -40,11 +40,11 @@ BEGIN
     IF NEW.stock_quantity <= NEW.threshold AND OLD.stock_quantity > NEW.threshold THEN
         IF NOT EXISTS (
             SELECT 1
-            FROM publisher_orders
+            FROM Publisher_orders
             WHERE ISBN = NEW.ISBN
               AND order_status = 'Pending'
         ) THEN
-            INSERT INTO publisher_orders (ISBN, publisher_id, quantity, order_status, order_date)
+            INSERT INTO Publisher_orders (ISBN, publisher_id, quantity, order_status, order_date)
             VALUES (
                 NEW.ISBN,
                 NEW.publisher_id,
@@ -59,7 +59,7 @@ DELIMITER ;
 
 DELIMITER $$
 CREATE TRIGGER trigger_publisher_order_confirmed
-AFTER UPDATE ON publisher_orders
+AFTER UPDATE ON Publisher_orders
 FOR EACH ROW
 BEGIN
     IF NEW.order_status = 'Confirmed' AND OLD.order_status <> 'Confirmed' THEN
