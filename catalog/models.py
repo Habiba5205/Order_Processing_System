@@ -57,8 +57,6 @@ class Book(models.Model):
 
 
 class BookAuthor(models.Model):
-    # The table has a composite key (ISBN, author_id). Django 4.2 can't
-    # represent that, so one column is marked as primary_key for Django's sake.
     book = models.ForeignKey(
         Book, on_delete=models.DO_NOTHING, db_column="ISBN", primary_key=True)
     author = models.ForeignKey(
@@ -76,7 +74,7 @@ class PublisherOrder(models.Model):
     book = models.ForeignKey(
         Book, on_delete=models.DO_NOTHING, db_column="ISBN")
     quantity = models.IntegerField()
-    order_status = models.CharField(max_length=20)    # 'PENDING' or 'CONFIRMED'
+    order_status = models.CharField(max_length=20)
     order_date = models.DateTimeField(default=timezone.now)
 
     class Meta:

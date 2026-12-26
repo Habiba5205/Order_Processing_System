@@ -17,6 +17,7 @@ class CustomerRegisterationForm(forms.ModelForm):
             'phone_number',
             'shipping_address',
         )
+
 class UpdateProfileForm(forms.ModelForm):
     class Meta():
         model  = Customer
@@ -27,6 +28,7 @@ class UpdateProfileForm(forms.ModelForm):
             'phone_number',
             'shipping_address',
         )
+        
 class UpdateUsernameForm(forms.ModelForm):
     class Meta:
         model = User

@@ -14,8 +14,7 @@ from .models import Book, Publisher, PublisherOrder
 from .permissions import admin_required, is_admin
 
 
-@login_required                      #customers AND admins can search
-
+@login_required                      #customers and admins can search
 def search_books(request):
     search_choice = request.GET.get("searchChoice", "ISBNSearch")
     query = request.GET.get("q", "").strip()
@@ -25,7 +24,7 @@ def search_books(request):
         .prefetch_related("authors")
     )
 
-    # Hide out-of-stock books from customers only,admins can still see all books.
+    #hide out of stock books from customers only admins can still see all books
     if not is_admin(request.user):
         books = books.filter(stock_quantity__gt=0)
 
@@ -96,7 +95,7 @@ def update_stock(request, isbn):
     if request.method == "POST" and form.is_valid():
         try:
             with transaction.atomic():
-                # .update() sends a real UPDATE, so the DB triggers fire
+                #.update() sends a real UPDATE, so the DB triggers fire
                 Book.objects.filter(pk=isbn).update(
                     stock_quantity=form.cleaned_data["new_quantity"])
         except DatabaseError:
@@ -195,7 +194,6 @@ def admin_login(request):
 
     next_url = request.POST.get("next") or request.GET.get("next") or ""
 
-    # Validate next_url before using it anywhere.
     if next_url and not url_has_allowed_host_and_scheme(
         next_url,
         allowed_hosts={request.get_host()},
@@ -214,7 +212,6 @@ def admin_login(request):
         "html/login.html",
         {"form": form, "next": next_url}
     )
-
 
 
 @require_POST

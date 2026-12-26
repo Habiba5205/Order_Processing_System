@@ -23,13 +23,7 @@ def register(request):
         user_valid = user_form.is_valid()
         customer_valid = customer_form.is_valid()
 
-        print("USER ERRORS:", user_form.errors)
-        print("CUSTOMER ERRORS:", customer_form.errors)
-
-
         if user_form.is_valid() and customer_form.is_valid():
-            print("USER ERRORS:", user_form.errors)
-            print("CUSTOMER ERRORS:", customer_form.errors)
             with transaction.atomic():
                 user = user_form.save()
                 customer = customer_form.save(commit=False)
@@ -142,6 +136,7 @@ def logout_view(request):
     messages.success(request,'loged out successfully')
     return redirect('login')
 
+
 def update_profile(request):
     if not request.user.is_authenticated:
         return redirect('login')
@@ -156,19 +151,12 @@ def update_profile(request):
             request.POST,
             instance=request.user.customer
         )
-        print("POST DATA:", request.POST)
-        print("USERNAME VALID:", username_form.is_valid())
-        print("USERNAME ERRORS:", username_form.errors)
-        print("PROFILE VALID:", profile_form.is_valid())
-        print("PROFILE ERRORS:", profile_form.errors)
         if username_form.is_valid() and profile_form.is_valid():
             with transaction.atomic():
                 updated_user = username_form.save()
                 profile_form.save()
 
             updated_user.refresh_from_db()
-            print("USERNAME AFTER SAVE:", updated_user.username)
-
             messages.success(request, 'Personal information updated successfully!')
             return redirect('profile')
         messages.error(request, 'Please correct the invalid information.')
@@ -180,6 +168,8 @@ def update_profile(request):
                 messages.error(request, error)
         return redirect('profile')
     return redirect('profile')
+
+
 def change_password(request):
     if not request.user.is_authenticated:
         return redirect('login')

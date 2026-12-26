@@ -84,9 +84,6 @@ def add_to_cart(request):
     return redirect("view-cart")
 
 
-
-@customer_required
-
 @customer_required
 def view_cart(request):
     with connection.cursor() as cursor:
@@ -124,7 +121,7 @@ def remove_item(request):
         cursor.execute(
             "DELETE FROM Shopping_Cart WHERE user_id = %s AND ISBN = %s",
             [request.user.pk, isbn])
-        removed = cursor.rowcount          # read while the cursor is open
+        removed = cursor.rowcount         
     if removed:
         messages.success(request, "Book removed from your cart.")
     else:
@@ -157,6 +154,8 @@ def decrease_quantity(request):
             else:
                 messages.error(request, "That book is not in your cart.")
     return redirect("view-cart")
+
+
 @customer_required
 @require_POST
 def increase_quantity(request):
@@ -183,6 +182,8 @@ def increase_quantity(request):
         else:
             messages.error(request, "Book not found or available stock limit reached.")
     return redirect("view-cart")
+
+
 DEMO_SUCCESS_CARD = "4242424242424242"
 DEMO_DECLINED_CARD = "4000000000000002"
 
@@ -228,15 +229,15 @@ def checkout_page(request):
     response["Pragma"] = "no-cache"
     response["Expires"] = "0"
     return response
+
+
 @customer_required
 @require_POST
 def checkout(request):
     user_id = request.user.pk
     card_number = request.POST.get("card_number", "").strip()
     expiry_date = request.POST.get("expiry_date", "").strip()
-    # Normalize spaces and hyphens in the card number
     card_number = card_number.replace(" ", "").replace("-", "")
-    # Validate required fields
     if not card_number or not expiry_date:
         messages.error(
             request,
@@ -254,19 +255,10 @@ def checkout(request):
             "The card has expired or the date is invalid (use YYYY-MM)."
         )
         return redirect("view-cart")
-    '''
-    # Accept only the two predefined demo cards.
-     if card_number not in (DEMO_SUCCESS_CARD, DEMO_DECLINED_CARD):
-        messages.error(
-            request,
-            "Please use one of the supported demo card numbers."
-        )
-        return redirect("view-cart")
-    '''
+   
     try:
         with transaction.atomic():
             with connection.cursor() as cursor:
-                #Retrieve cart items 
                 cursor.execute(
                     """
                     SELECT s.ISBN, s.Items_no,
@@ -282,7 +274,6 @@ def checkout(request):
                 if not rows:
                     messages.error(request, "Your cart is empty.")
                     return redirect("view-cart")
-                # Group items by ISBN
                 lines = {}
                 for isbn, qty, price, stock in rows:
                     line = lines.setdefault(
@@ -294,7 +285,6 @@ def checkout(request):
                         }
                     )
                     line["qty"] += qty
-                # Check available stock
                 short = [
                     isbn
                     for isbn, line in lines.items()
@@ -306,12 +296,10 @@ def checkout(request):
                         "Not enough stock for: " + ", ".join(short)
                     )
                     return redirect("view-cart")
-                # Calculate total price
                 total = sum(
                     line["qty"] * line["price"]
                     for line in lines.values()
                 )
-                #Create a pending payment record
                 cursor.execute(
                     """
                     INSERT INTO Payments (Status)
@@ -320,7 +308,6 @@ def checkout(request):
                     ["PENDING"]
                 )
                 payment_id = cursor.lastrowid
-                #Simulate the payment result
                 if card_number == DEMO_DECLINED_CARD:
 
                     cursor.execute(
@@ -335,7 +322,6 @@ def checkout(request):
                     payment_failed = True
                 else:
                     payment_failed = False
-                    #Create the sales order after successful payment
                     cursor.execute(
                         """
                         INSERT INTO Sales_orders
@@ -345,8 +331,7 @@ def checkout(request):
                         [user_id, total]
                     )
                     order_id = cursor.lastrowid
-                    # Insert order details
-                    # The existing database trigger deducts stock
+
                     for isbn, line in lines.items():
                         cursor.execute(
                             """
@@ -361,7 +346,6 @@ def checkout(request):
                                 line["price"]
                             ]
                         )
-                    # Confirm and link the payment to the order
                     cursor.execute(
                         """
                         UPDATE Payments
@@ -372,7 +356,6 @@ def checkout(request):
                         [order_id, "CONFIRMED", payment_id]
                     )
 
-                    #Clear the customer's cart
                     cursor.execute(
                         """
                         DELETE FROM Shopping_Cart

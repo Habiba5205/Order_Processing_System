@@ -11,7 +11,7 @@ def _rows(cursor):
 
 #Report 1: total books sold and total sales between two dates (inclusive)
 def sales_summary(start, end):
-    end_exclusive = end + timedelta(days=1)      # include the whole end day
+    end_exclusive = end + timedelta(days=1)
     with connection.cursor() as cur:
         cur.execute("""
             SELECT COUNT(DISTINCT so.Order_id)            AS orders_count,

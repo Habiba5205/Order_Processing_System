@@ -36,6 +36,8 @@ class User(AbstractBaseUser):
         db_table = "Users"
     def __str__(self):
         return self.username
+
+        
 class Customer(models.Model):
     user = models.OneToOneField(
         User,
